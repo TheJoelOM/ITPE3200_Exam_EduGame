@@ -4,7 +4,13 @@ namespace EduGameMVC.Models
     {
         public int PlayerHealth { get; set; } = 100;
         public int EnemyHealth { get; set; } = 100;
+        public int EnemyMaxHealth { get; set; } = 100;
+        public int Level { get; set; } = 1;
         public int SpecialPoints { get; set; } = 0;
+        public int CorrectAnswerStreak { get; set; } = 0;
+        public int EasyQuestionsAnswered { get; set; } = 0;
+        public int MediumQuestionsAnswered { get; set; } = 0;
+        public int HardQuestionsAnswered { get; set; } = 0;
         public int? CurrentQuestionId { get; set; }
         public bool QuestionAnswered { get; set; }
         public bool LastAnswerWasCorrect { get; set; }

@@ -34,6 +34,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddScoped<IQuestionRepository, QuestionRepository>();
 builder.Services.AddScoped<ISubjectRepository, SubjectRepository>();
 builder.Services.AddScoped<IAdventureRepository, AdventureRepository>();
+builder.Services.AddScoped<IAdventureBestRecordRepository, AdventureBestRecordRepository>();
 
 builder.Services.AddScoped<BattleService>();
 builder.Services.AddDistributedMemoryCache();

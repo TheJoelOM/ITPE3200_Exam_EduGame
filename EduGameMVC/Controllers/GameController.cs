@@ -14,13 +14,17 @@ namespace EduGameMVC.Controllers
         private readonly BattleService _battleService;
         private readonly IQuestionRepository _questionRepository;
         private readonly IAdventureRepository _adventureRepository;
+        private readonly IAdventureBestRecordRepository _bestRecordRepository;
         private const string GameSessionKey = "CurrentGame";
+        private const string GuestRecordCookie = "EduGameGuestRecord";
 
-        public GameController(BattleService battleService, IQuestionRepository questionRepository, IAdventureRepository adventureRepository)
+        public GameController(BattleService battleService, IQuestionRepository questionRepository,
+            IAdventureRepository adventureRepository, IAdventureBestRecordRepository bestRecordRepository)
         {
             _battleService = battleService;
             _questionRepository = questionRepository;
             _adventureRepository = adventureRepository;
+            _bestRecordRepository = bestRecordRepository;
         }
 
         public async Task<IActionResult> Index()
@@ -63,7 +67,18 @@ namespace EduGameMVC.Controllers
                 SaveGame(game);
                 return RedirectToAction(nameof(Index));
             }
-            return View(new BattleViewModel { Game = game, CurrentQuestion = currentQuestion, AdventureName = adventure.Name });
+            var playerKey = GetRecordPlayerKey();
+            var bestLevel = await _bestRecordRepository.RecordIfHigherAsync(game.AdventureId, playerKey, game.Level);
+            var monster = _battleService.GetMonsterForLevel(game.Level);
+            return View(new BattleViewModel
+            {
+                Game = game,
+                CurrentQuestion = currentQuestion,
+                AdventureName = adventure.Name,
+                MonsterName = monster.Name,
+                MonsterImagePath = monster.ImagePath,
+                BestLevel = bestLevel
+            });
         }
 
         [Authorize]
@@ -105,7 +120,21 @@ namespace EduGameMVC.Controllers
 
             game.LastAnswerWasCorrect = string.Equals(option, question.CorrectOption, StringComparison.OrdinalIgnoreCase);
             if (game.LastAnswerWasCorrect)
+            {
                 _battleService.AwardCorrectAnswer(game, question.Difficulty);
+                game.CorrectAnswerStreak++;
+            }
+            else
+            {
+                game.CorrectAnswerStreak = 0;
+            }
+
+            switch (question.Difficulty.Trim().ToLowerInvariant())
+            {
+                case "easy": game.EasyQuestionsAnswered++; break;
+                case "medium": game.MediumQuestionsAnswered++; break;
+                case "hard": game.HardQuestionsAnswered++; break;
+            }
 
             game.QuestionAnswered = true;
             game.BattleMessage = game.LastAnswerWasCorrect
@@ -117,7 +146,7 @@ namespace EduGameMVC.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Attack(string move)
+        public async Task<IActionResult> Attack(string move)
         {
             var game = LoadGame();
 
@@ -146,9 +175,10 @@ namespace EduGameMVC.Controllers
                 _ => "You used a move!"
             };
 
-            if (game.GameOver)
+            if (game.EnemyHealth <= 0)
             {
-                game.BattleMessage = "Victory!";
+                _battleService.AdvanceToNextMonster(game);
+                await _bestRecordRepository.RecordIfHigherAsync(game.AdventureId, GetRecordPlayerKey(), game.Level);
             }
             else
             {
@@ -184,7 +214,7 @@ namespace EduGameMVC.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult ResolveEnemyAttack()
+        public async Task<IActionResult> ResolveEnemyAttack()
         {
             var game = LoadGame();
 
@@ -204,15 +234,23 @@ namespace EduGameMVC.Controllers
 
             game.EnemyAttackPending = false;
             game.EnemyTurnPending = false;
-            game.CurrentQuestionId = null;
-            game.QuestionAnswered = false;
-            game.LastAnswerWasCorrect = false;
-
-            game.BattleMessage = game.PlayerHealth <= 0
-                ? "Defeat!"
-                : game.EnemyHealth <= 0
-                    ? "Victory!"
-                    : "Choose a move!";
+            if (game.PlayerHealth <= 0)
+            {
+                game.BattleMessage = "Defeat!";
+                await _bestRecordRepository.RecordIfHigherAsync(game.AdventureId, GetRecordPlayerKey(), game.Level);
+            }
+            else if (game.EnemyHealth <= 0)
+            {
+                _battleService.AdvanceToNextMonster(game);
+                await _bestRecordRepository.RecordIfHigherAsync(game.AdventureId, GetRecordPlayerKey(), game.Level);
+            }
+            else
+            {
+                game.CurrentQuestionId = null;
+                game.QuestionAnswered = false;
+                game.LastAnswerWasCorrect = false;
+                game.BattleMessage = "Choose a move!";
+            }
 
             SaveGame(game);
             return RedirectToAction(nameof(Index));
@@ -245,6 +283,29 @@ namespace EduGameMVC.Controllers
             HttpContext.Session.SetString(
                 GameSessionKey,
                 JsonSerializer.Serialize(game));
+        }
+
+        private string GetRecordPlayerKey()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!string.IsNullOrWhiteSpace(userId))
+                return $"user:{userId}";
+
+            var guestKey = Request.Cookies[GuestRecordCookie];
+            if (string.IsNullOrWhiteSpace(guestKey))
+            {
+                guestKey = Guid.NewGuid().ToString("N");
+                Response.Cookies.Append(GuestRecordCookie, guestKey, new CookieOptions
+                {
+                    HttpOnly = true,
+                    Secure = Request.IsHttps,
+                    SameSite = SameSiteMode.Lax,
+                    IsEssential = true,
+                    MaxAge = TimeSpan.FromDays(365)
+                });
+            }
+
+            return $"guest:{guestKey}";
         }
 
     }
