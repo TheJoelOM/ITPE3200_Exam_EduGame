@@ -36,6 +36,7 @@ builder.Services.AddScoped<ISubjectRepository, SubjectRepository>();
 builder.Services.AddScoped<IAdventureRepository, AdventureRepository>();
 builder.Services.AddScoped<IAdventureBestRecordRepository, AdventureBestRecordRepository>();
 
+builder.Services.AddSingleton<IBattleRandom, SystemBattleRandom>();
 builder.Services.AddScoped<BattleService>();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession();

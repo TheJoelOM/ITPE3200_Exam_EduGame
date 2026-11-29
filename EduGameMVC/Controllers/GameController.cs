@@ -118,27 +118,9 @@ namespace EduGameMVC.Controllers
             if (question == null || adventure == null || !adventure.AdventureSubjects.Any(link => link.SubjectId == question.SubjectId))
                 return RedirectToAction(nameof(Index));
 
-            game.LastAnswerWasCorrect = string.Equals(option, question.CorrectOption, StringComparison.OrdinalIgnoreCase);
-            if (game.LastAnswerWasCorrect)
-            {
-                _battleService.AwardCorrectAnswer(game, question.Difficulty);
-                game.CorrectAnswerStreak++;
-            }
-            else
-            {
-                game.CorrectAnswerStreak = 0;
-            }
-
-            switch (question.Difficulty.Trim().ToLowerInvariant())
-            {
-                case "easy": game.EasyQuestionsAnswered++; break;
-                case "medium": game.MediumQuestionsAnswered++; break;
-                case "hard": game.HardQuestionsAnswered++; break;
-            }
-
-            game.QuestionAnswered = true;
-            game.BattleMessage = game.LastAnswerWasCorrect
-                ? $"Correct! You earned SP ({question.Difficulty}). Choose a move."
+            var outcome = _battleService.SubmitAnswer(game, option, question.CorrectOption, question.Difficulty);
+            game.BattleMessage = outcome.IsCorrect
+                ? $"Correct! You earned {outcome.Reward} SP ({question.Difficulty}). Choose a move."
                 : "Incorrect. You earned 0 SP, but can still choose a move.";
             SaveGame(game);
             return RedirectToAction(nameof(Index));

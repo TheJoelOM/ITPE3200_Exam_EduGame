@@ -35,7 +35,7 @@ public class AdventureController : Controller
     {
         var standard = await _adventures.GetStandardAsync();
         if (standard == null) return NotFound("The shared Datasikkerhet adventure has not been initialized.");
-        return RedirectToAction("Start", "Game", new { id = standard.Id });
+        return RedirectToAction(nameof(GameController.StartDatasikkerhet), "Game");
     }
 
     public async Task<IActionResult> Create()
