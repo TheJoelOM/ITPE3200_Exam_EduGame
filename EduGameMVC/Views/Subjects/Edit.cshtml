@@ -1,0 +1,4 @@
+@model EduGameMVC.ViewModels.SubjectViewModel
+@{ ViewData["Title"] = "Edit subject"; }
+<h1>Edit subject</h1><form asp-action="Edit" method="post"><partial name="_SubjectForm" model="Model" /><button class="btn btn-primary">Save</button> <a asp-action="Index" class="btn btn-secondary">Cancel</a></form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

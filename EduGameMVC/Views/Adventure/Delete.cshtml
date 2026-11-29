@@ -1,0 +1,4 @@
+@model EduGameMVC.ViewModels.AdventureListItemViewModel
+@{ ViewData["Title"] = "Delete adventure"; }
+<h1>Delete adventure?</h1><p>This removes the adventure and its subject links. It does not delete the subjects or questions.</p><div class="alert alert-warning"><strong>@Model.Name</strong><br />@string.Join(", ", Model.SubjectNames)</div>
+<form asp-action="Delete" method="post"><input type="hidden" name="id" value="@Model.Id" />@Html.AntiForgeryToken()<button class="btn btn-danger">Delete</button> <a asp-action="Index" class="btn btn-secondary">Cancel</a></form>

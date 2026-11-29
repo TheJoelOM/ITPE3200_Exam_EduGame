@@ -1,0 +1,8 @@
+@model IEnumerable<EduGameMVC.ViewModels.SubjectListItemViewModel>
+@{ ViewData["Title"] = "Subjects"; }
+<div class="d-flex justify-content-between"><h1>My Subjects</h1><a asp-action="Create" class="btn btn-primary">Create subject</a></div>
+@if (TempData["Error"] is string error) { <div class="alert alert-warning">@error</div> }
+<p>Shared subjects are available to include in your adventures. Shared content can only be changed by the administrator.</p>
+<table class="table"><thead><tr><th>Name</th><th>Questions</th><th>Type</th><th>Actions</th></tr></thead><tbody>
+@foreach (var subject in Model) { <tr><td>@subject.Name</td><td>@subject.QuestionCount</td><td>@(subject.IsShared ? "Shared" : "Private")</td><td>@if ((!subject.IsShared || User.IsInRole("Admin")) && subject.Name != "Datasikkerhet") { <a asp-action="Edit" asp-route-id="@subject.Id">Edit</a><text> · </text><a asp-action="Delete" asp-route-id="@subject.Id">Delete</a> }</td></tr> }
+</tbody></table>

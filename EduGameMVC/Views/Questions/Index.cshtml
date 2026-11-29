@@ -1,55 +1,13 @@
-@model IEnumerable<EduGameMVC.Models.Question>
-
-@{
-    ViewData["Title"] = "Questions";
-}
-
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1>Questions</h1>
-
-    <a asp-action="Create" class="btn btn-primary">
-        Create Question
-    </a>
-</div>
-
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>Question</th>
-            <th>Subject</th>
-            <th>Difficulty</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        @foreach (var question in Model)
-        {
-            <tr>
-                <td>@question.QuestionText</td>
-                <td>@question.Subject</td>
-                <td>@question.Difficulty</td>
-
-                <td>
-                    <a asp-action="Details"
-                       asp-route-id="@question.Id"
-                       class="btn btn-sm btn-info">
-                        Details
-                    </a>
-
-                    <a asp-action="Edit"
-                       asp-route-id="@question.Id"
-                       class="btn btn-sm btn-warning">
-                        Edit
-                    </a>
-
-                    <a asp-action="Delete"
-                       asp-route-id="@question.Id"
-                       class="btn btn-sm btn-danger">
-                        Delete
-                    </a>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+@model EduGameMVC.ViewModels.QuestionListViewModel
+@{ ViewData["Title"] = "Questions"; }
+<div class="d-flex justify-content-between align-items-center"><h1>Questions</h1><a asp-action="Create" class="btn btn-primary">Create question</a></div>
+<form method="get" class="row g-2 my-3">
+    <div class="col-md-5"><label for="searchText" class="form-label">Search question text</label><input id="searchText" name="searchText" value="@Model.SearchText" class="form-control" /></div>
+    <div class="col-md-3"><label for="subjectId" class="form-label">Subject</label><select id="subjectId" name="subjectId" asp-items="Model.SubjectOptions" class="form-select"><option value="">All subjects</option></select></div>
+    <div class="col-md-2"><label for="difficulty" class="form-label">Difficulty</label><select id="difficulty" name="difficulty" class="form-select"><option value="">Any</option><option selected="@(Model.Difficulty == "Easy")">Easy</option><option selected="@(Model.Difficulty == "Medium")">Medium</option><option selected="@(Model.Difficulty == "Hard")">Hard</option></select></div>
+    <div class="col-md-2 d-flex align-items-end"><button class="btn btn-outline-primary">Filter</button></div>
+</form>
+@if (!Model.Questions.Any()) { <p>No matching questions found.</p> }
+<table class="table table-striped"><thead><tr><th>Question</th><th>Subject</th><th>Difficulty</th><th>Actions</th></tr></thead><tbody>
+@foreach (var q in Model.Questions) { <tr><td>@q.QuestionText</td><td>@q.SubjectName</td><td>@q.Difficulty</td><td><a asp-action="Details" asp-route-id="@q.Id">Details</a> · <a asp-action="Edit" asp-route-id="@q.Id">Edit</a> · <a asp-action="Delete" asp-route-id="@q.Id">Delete</a></td></tr> }
+</tbody></table>

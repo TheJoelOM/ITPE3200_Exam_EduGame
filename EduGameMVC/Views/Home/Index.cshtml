@@ -12,13 +12,13 @@
         <a class="adventure-card customizable" asp-controller="Adventure" asp-action="Custom">
             <span class="adventure-tag">YOUR QUESTIONS</span>
             <h2>Customizable – Adventure</h2>
-            <p>Sign in and choose a subject from your own question collection.</p>
-            <span class="adventure-cta">@(SignInManager.IsSignedIn(User) ? "Choose a subject →" : "Sign in to begin →")</span>
+            <p>Sign in, create questions and subjects, then combine subjects into a private adventure.</p>
+            <span class="adventure-cta">@(SignInManager.IsSignedIn(User) ? "Manage your adventures →" : "Sign in to begin →")</span>
         </a>
         <a class="adventure-card datasikkerhet" asp-controller="Adventure" asp-action="Datasikkerhet">
             <span class="adventure-tag">STANDARD ADVENTURE</span>
             <h2>Datasikkerhet – Adventure</h2>
-            <p>Play the shared adventure with questions about datasikkerhet.</p>
+            <p>Play the public adventure built from the shared Datasikkerhet subject.</p>
             <span class="adventure-cta">Start adventure →</span>
         </a>
     </div>

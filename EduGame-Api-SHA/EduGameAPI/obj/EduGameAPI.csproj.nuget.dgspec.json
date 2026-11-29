@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "c:\\Users\\joel_\\Desktop\\Itpe3200_Exam Group Project\\ITPE3200_Exam_EduGame\\EduGame-Api-SHA\\EduGameAPI\\EduGameAPI.csproj": {}
+    "C:\\Users\\joel_\\Desktop\\Itpe3200_Exam Group Project\\ITPE3200_Exam_EduGame\\EduGame-Api-SHA\\EduGameAPI\\EduGameAPI.csproj": {}
   },
   "projects": {
-    "c:\\Users\\joel_\\Desktop\\Itpe3200_Exam Group Project\\ITPE3200_Exam_EduGame\\EduGame-Api-SHA\\EduGameAPI\\EduGameAPI.csproj": {
+    "C:\\Users\\joel_\\Desktop\\Itpe3200_Exam Group Project\\ITPE3200_Exam_EduGame\\EduGame-Api-SHA\\EduGameAPI\\EduGameAPI.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "c:\\Users\\joel_\\Desktop\\Itpe3200_Exam Group Project\\ITPE3200_Exam_EduGame\\EduGame-Api-SHA\\EduGameAPI\\EduGameAPI.csproj",
+        "projectUniqueName": "C:\\Users\\joel_\\Desktop\\Itpe3200_Exam Group Project\\ITPE3200_Exam_EduGame\\EduGame-Api-SHA\\EduGameAPI\\EduGameAPI.csproj",
         "projectName": "EduGameAPI",
-        "projectPath": "c:\\Users\\joel_\\Desktop\\Itpe3200_Exam Group Project\\ITPE3200_Exam_EduGame\\EduGame-Api-SHA\\EduGameAPI\\EduGameAPI.csproj",
+        "projectPath": "C:\\Users\\joel_\\Desktop\\Itpe3200_Exam Group Project\\ITPE3200_Exam_EduGame\\EduGame-Api-SHA\\EduGameAPI\\EduGameAPI.csproj",
         "packagesPath": "C:\\Users\\joel_\\.nuget\\packages\\",
-        "outputPath": "c:\\Users\\joel_\\Desktop\\Itpe3200_Exam Group Project\\ITPE3200_Exam_EduGame\\EduGame-Api-SHA\\EduGameAPI\\obj\\",
+        "outputPath": "C:\\Users\\joel_\\Desktop\\Itpe3200_Exam Group Project\\ITPE3200_Exam_EduGame\\EduGame-Api-SHA\\EduGameAPI\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "C:\\Users\\joel_\\AppData\\Roaming\\NuGet\\NuGet.Config"

@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "nZzKzsJjQs8=",
+  "dgSpecHash": "fRQHgPGUF0Y=",
   "success": true,
-  "projectFilePath": "c:\\Users\\joel_\\Desktop\\Itpe3200_Exam Group Project\\ITPE3200_Exam_EduGame\\EduGame-Api-SHA\\EduGameAPI\\EduGameAPI.csproj",
+  "projectFilePath": "C:\\Users\\joel_\\Desktop\\Itpe3200_Exam Group Project\\ITPE3200_Exam_EduGame\\EduGame-Api-SHA\\EduGameAPI\\EduGameAPI.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\joel_\\.nuget\\packages\\humanizer.core\\2.14.1\\humanizer.core.2.14.1.nupkg.sha512",
     "C:\\Users\\joel_\\.nuget\\packages\\microsoft.aspnetcore.identity.entityframeworkcore\\10.0.11\\microsoft.aspnetcore.identity.entityframeworkcore.10.0.11.nupkg.sha512",
