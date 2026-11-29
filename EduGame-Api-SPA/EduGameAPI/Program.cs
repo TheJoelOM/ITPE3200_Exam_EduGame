@@ -16,6 +16,7 @@ var builder = WebApplication.CreateBuilder(args);
  
 
 builder.Services.AddControllers();
+builder.Services.AddProblemDetails();
 
 builder.Services.AddOpenApi();
 
@@ -33,6 +34,7 @@ builder.Services.AddIdentityApiEndpoints<IdentityUser>()
 
 builder.Services.AddAuthorization();
 builder.Services.AddScoped<IQuestionRepository, QuestionRepository>();
+builder.Services.AddScoped<StudyRepository>();
 
 builder.Services.AddScoped<BattleService>();
 
@@ -85,6 +87,7 @@ else
  
 
 app.UseRouting();
+app.UseExceptionHandler();
 
 app.UseCors("React");
 

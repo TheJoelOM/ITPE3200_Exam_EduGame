@@ -12,14 +12,29 @@ export async function login(email, password) {
   return response.data.accessToken;
 }
 
-export async function getQuestions() {
-  const response = await api.get("/questions");
+function auth(token) {
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+export async function getQuestions(token, params) {
+  const response = await api.get("/questions", { headers: auth(token), params });
   return response.data;
 }
 
 export async function createQuestion(question, token) {
-  const response = await api.post("/questions", question, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
+  const response = await api.post("/questions", question, { headers: auth(token) });
   return response.data;
+}
+
+export async function getQuestion(id, token) {
+  const response = await api.get(`/questions/${id}`, { headers: auth(token) });
+  return response.data;
+}
+
+export async function updateQuestion(id, question, token) {
+  await api.put(`/questions/${id}`, question, { headers: auth(token) });
+}
+
+export async function deleteQuestion(id, token) {
+  await api.delete(`/questions/${id}`, { headers: auth(token) });
 }

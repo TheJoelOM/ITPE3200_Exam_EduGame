@@ -1,0 +1,249 @@
+.study-page {
+  color-scheme: dark;
+  width: min(1050px, calc(100% - 2rem));
+  margin: 1.5rem auto 3rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.study-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 9rem;
+  padding: clamp(1.2rem, 4vw, 2rem);
+  border: 1px solid #486486;
+  border-radius: 0.9rem;
+  background:
+    linear-gradient(90deg, #081a35f2, #081a3595),
+    url("/images/game/TurnbasedGame_background.png") center 45% / cover;
+}
+
+.study-header h1 {
+  margin: 0;
+  font-size: clamp(2rem, 6vw, 3.25rem);
+  line-height: 1;
+}
+
+.study-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.study-panel {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 1.35rem);
+  border: 1px solid #365577;
+  border-radius: 0.7rem;
+  background: #112b4d;
+}
+
+.study-panel h2 {
+  margin: 0 0 0.85rem;
+  font-size: 1.25rem;
+}
+
+.study-sign-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.study-form,
+.study-field,
+.study-fields,
+.study-options {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.study-field {
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #e1efff;
+}
+
+.study-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.study-page fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.study-options legend {
+  margin-bottom: 0.45rem;
+  padding: 0;
+  color: #e1efff;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.study-page :is(input:not([type="checkbox"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.6rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #527397;
+  border-radius: 0.4rem;
+  background: #0b213e;
+  color: #f0f7ff;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.study-page textarea {
+  resize: vertical;
+}
+
+.study-check {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #365577;
+  border-radius: 0.4rem;
+  background: #0e2442;
+  color: #e1efff;
+  overflow-wrap: anywhere;
+}
+
+.study-check input {
+  margin: 0;
+  accent-color: #a8cef8;
+}
+
+.study-actions,
+.study-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.study-page button {
+  padding: 0.48rem 0.7rem;
+  border: 1px solid #527397;
+  border-radius: 0.4rem;
+  background: #18395f;
+  color: #e1efff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.study-page button:hover:not(:disabled) {
+  border-color: #a8cef8;
+}
+
+.study-page .study-primary {
+  border-color: #a8cef8;
+  background: #a8cef8;
+  color: #102446;
+}
+
+.study-page .study-primary:hover:not(:disabled) {
+  background: #e1efff;
+}
+
+.study-page .study-danger {
+  color: #ffc5c2;
+}
+
+.study-page button:disabled,
+.study-page select:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.study-page :focus-visible {
+  outline: 2px solid #a8cef8;
+  outline-offset: 2px;
+}
+
+.study-filters {
+  margin-bottom: 1rem;
+}
+
+.study-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.study-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid #365577;
+}
+
+.study-list li:last-child {
+  padding-bottom: 0;
+}
+
+.study-row-content {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.study-row-content h3 {
+  margin: 0;
+  color: #f0f7ff;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.study-tags {
+  margin-top: 0.4rem;
+}
+
+.study-tags span {
+  max-width: 100%;
+  padding: 0.18rem 0.45rem;
+  border: 1px solid #365577;
+  border-radius: 0.35rem;
+  background: #0e2442;
+  color: #d4e2f6;
+  font-size: 0.8rem;
+}
+
+.study-help,
+.study-notice {
+  margin: 0;
+  color: #d4e2f6;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.study-notice {
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #486486;
+  border-radius: 0.45rem;
+  background: #0e2442;
+}
+
+.study-error {
+  border-color: #af6d78;
+  color: #ffd7d5;
+}
+
+@media (max-width: 720px) {
+  .study-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -8,8 +8,8 @@ namespace EduGameAPI.Models
         public int? CurrentQuestionId { get; set; }
         public bool QuestionAnswered { get; set; }
         public bool LastAnswerWasCorrect { get; set; }
-        public string AdventureMode { get; set; } = "Datasikkerhet";
-        public string? AdventureSubject { get; set; }
+        public int? AdventureId { get; set; }
+        public string[] AdventureSubjects { get; set; } = [];
         public string? AdventureOwnerId { get; set; }
 
         public bool PlayerTurn { get; set; } = true;

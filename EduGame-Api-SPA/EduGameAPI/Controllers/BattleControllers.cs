@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Security.Claims;
 
 using EduGameAPI.Dtos;
 
@@ -26,21 +27,25 @@ public class BattleController : ControllerBase
 
     private const string SessionKey = "CurrentGame";
 
+    private string? CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
+
     private readonly BattleService _battle;
 
     private readonly IQuestionRepository _questions;
+    private readonly StudyRepository _study;
 
  
 
     public BattleController(BattleService battle,
 
-        IQuestionRepository questions)
+        IQuestionRepository questions, StudyRepository study)
 
     {
 
         _battle = battle;
 
         _questions = questions;
+        _study = study;
 
     }
 
@@ -52,9 +57,11 @@ public class BattleController : ControllerBase
 
         var json = HttpContext.Session.GetString(SessionKey);
 
-        return string.IsNullOrEmpty(json)
+        var game = string.IsNullOrEmpty(json)
 
             ? null : JsonSerializer.Deserialize<GameState>(json);
+
+        return game?.AdventureOwnerId == CurrentUserId ? game : null;
 
     }
 
@@ -69,94 +76,83 @@ public class BattleController : ControllerBase
  
 
     private async Task<BattleStateDto> GetState(GameState game)
-
     {
+        var questionOwner = game.AdventureId is null ? null : game.AdventureOwnerId;
+        Question? question = game.CurrentQuestionId is int id
+            ? await _questions.GetByIdAsync(id)
+            : null;
 
-        if (game.CurrentQuestionId == null &&
-
-            !game.QuestionAnswered && !game.GameOver &&
-
-            !game.EnemyTurnPending)
-
+        if (question is not null &&
+            !QuestionRepository.IsPlayable(question, questionOwner, game.AdventureSubjects))
         {
-
-            var next = await _questions.GetRandomForAdventureAsync(
-
-                "Datasikkerhet", null, true);
-
- 
-
-            if (next == null)
-
-            {
-
-                game.QuestionAnswered = true;
-
-                game.BattleMessage = "No questions available.";
-
-            }
-
-            else
-
-                game.CurrentQuestionId = next.Id;
-
- 
-
-            SaveGame(game);
-
+            question = null;
         }
 
- 
+        if (question is null && !game.QuestionAnswered && !game.GameOver && !game.EnemyTurnPending)
+        {
+            question = await _questions.GetRandomForBattleAsync(questionOwner, game.AdventureSubjects);
+            game.CurrentQuestionId = question?.Id;
 
-        Question? q = game.CurrentQuestionId is int id
+            if (question is null)
+            {
+                game.GameOver = true;
+                game.BattleMessage = "No matching questions remain. Add a matching question before playing again.";
+            }
 
-            ? await _questions.GetByIdAsync(id) : null;
+            SaveGame(game);
+        }
 
-        QuestionForPlayerDto? visible = q == null ? null : new(
-
-            q.Id, q.QuestionText, q.OptionA, q.OptionB,
-
-            q.OptionC, q.OptionD, q.Difficulty, q.Subject);
-
- 
+        QuestionForPlayerDto? visible = question is null ? null : new(
+            question.Id, question.QuestionText, question.OptionA, question.OptionB,
+            question.OptionC, question.OptionD, question.Difficulty, question.Subject);
 
         return new BattleStateDto(
-
             game.PlayerHealth, game.EnemyHealth,
-
             game.SpecialPoints, game.QuestionAnswered,
-
             game.GameOver, game.EnemyTurnPending,
-
             game.EnemyAttackPending,
-
             game.EnemyPoisonTurnsRemaining,
-
             game.BattleMessage, visible);
-
     }
-
- 
 
     [HttpPost("start")]
-
-    public async Task<ActionResult<BattleStateDto>> Start()
-
+    public async Task<ActionResult<BattleStateDto>> Start([FromQuery] int? adventureId = null)
     {
-
         var game = _battle.StartBattle();
+        game.AdventureOwnerId = CurrentUserId;
+        game.AdventureId = adventureId;
 
-        game.AdventureMode = "Datasikkerhet";
+        if (adventureId is int id)
+        {
+            if (CurrentUserId is not string ownerId)
+                return Unauthorized(new { message = "Sign in to play your adventure." });
 
-        game.AdventureSubject = "Datasikkerhet";
+            var adventure = await _study.FindAdventure(id, ownerId);
+            if (adventure is null)
+                return NotFound(new { message = "That adventure is no longer available." });
 
+            game.AdventureSubjects = adventure.Subjects.Select(subject => subject.Name.Trim()).ToArray();
+            if (game.AdventureSubjects.Length == 0)
+                return BadRequest(new { message = "Choose at least one subject in this adventure." });
+        }
+
+        var questionOwner = adventureId is null ? null : game.AdventureOwnerId;
+        var first = await _questions.GetRandomForBattleAsync(questionOwner, game.AdventureSubjects);
+
+        if (first is null)
+        {
+            return BadRequest(new
+            {
+                message = adventureId is null
+                    ? "No standard questions are available."
+                    : "Add a question whose subject matches one of this adventure's subjects."
+            });
+        }
+
+        game.CurrentQuestionId = first.Id;
         SaveGame(game);
-
         return Ok(await GetState(game));
-
     }
-
- 
 
     [HttpGet]
 
@@ -208,11 +204,12 @@ public class BattleController : ControllerBase
 
             game.CurrentQuestionId.Value);
 
-        if (question == null || question.OwnerId != null ||
-
-            question.Subject != "Datasikkerhet")
-
-            return BadRequest(new { message = "Question unavailable." });
+        var questionOwner = game.AdventureId is null ? null : game.AdventureOwnerId;
+        if (question is null || !QuestionRepository.IsPlayable(question, questionOwner, game.AdventureSubjects))
+        {
+            game.CurrentQuestionId = null;
+            return Ok(await GetState(game));
+        }
 
  
 
@@ -396,6 +393,7 @@ public class BattleController : ControllerBase
 
     [HttpPost("restart")]
 
-    public Task<ActionResult<BattleStateDto>> Restart() => Start();
+    public Task<ActionResult<BattleStateDto>> Restart([FromQuery] int? adventureId = null) =>
+        Start(adventureId ?? LoadGame()?.AdventureId);
 
 }

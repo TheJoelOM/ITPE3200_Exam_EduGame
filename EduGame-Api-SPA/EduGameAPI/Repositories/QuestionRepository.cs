@@ -12,6 +12,41 @@ namespace EduGameAPI.Repositories
         {
             _context = context;
         }
+        public Task<List<Question>> SearchAsync(string? text, string? subject, string? difficulty)
+{
+    var query = _context.Questions.AsNoTracking();
+
+    if (!string.IsNullOrWhiteSpace(text))
+    {
+        var term = text.Trim().ToLowerInvariant();
+        query = query.Where(q => q.QuestionText.ToLower().Contains(term));
+    }
+
+    if (!string.IsNullOrWhiteSpace(subject))
+    {
+        var name = subject.Trim().ToLowerInvariant();
+        query = query.Where(q => q.Subject.ToLower() == name);
+    }
+
+    if (!string.IsNullOrWhiteSpace(difficulty))
+        query = query.Where(q => q.Difficulty == difficulty);
+
+    return query.OrderBy(q => q.Id).ToListAsync();
+}
+
+        public async Task<Question?> GetRandomForBattleAsync(string? ownerId, IReadOnlyCollection<string> subjects)
+        {
+            var questions = await _context.Questions.AsNoTracking()
+                .Where(question => question.OwnerId == ownerId)
+                .ToListAsync();
+            var playable = questions.Where(question => IsPlayable(question, ownerId, subjects)).ToList();
+
+            return playable.Count == 0 ? null : playable[Random.Shared.Next(playable.Count)];
+        }
+
+        public static bool IsPlayable(Question question, string? ownerId, IReadOnlyCollection<string> subjects) =>
+            question.OwnerId == ownerId &&
+            (ownerId is null || subjects.Contains(question.Subject.Trim(), StringComparer.OrdinalIgnoreCase));
 
         public async Task<List<Question>> GetAllAsync()
         {

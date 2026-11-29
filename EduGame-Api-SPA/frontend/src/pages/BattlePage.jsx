@@ -5,7 +5,6 @@ import "./BattlePage.css";
 import {
   playMove,
   restartBattle,
-  startBattle,
   submitAnswer,
 } from "../services/battleApi";
 
@@ -36,9 +35,9 @@ const moves = [
 
 
 
-export default function BattlePage({ token }) {
+export default function BattlePage({ token, adventure, initialGame, onBack }) {
 
-  const [game, setGame] = useState(null);
+  const [game, setGame] = useState(initialGame);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -55,16 +54,13 @@ export default function BattlePage({ token }) {
   }
 }
 
-function handleStart() {
-  return runBattleAction(startBattle);
-}
 
 function answerQuestion(option) {
-  return runBattleAction(() => submitAnswer(option));
+  return runBattleAction(() => submitAnswer(option, token));
 }
 
-function useMove(move) {
-  return runBattleAction(() => playMove(move));
+function handleMove(move) {
+  return runBattleAction(() => playMove(move, token));
 }
 
 
@@ -72,23 +68,15 @@ function useMove(move) {
 
 
  
-if (!game) {
-  return (
-    <main className="battle-page">
-      <h1>EduGame — Adventure Battle</h1>
-      <button onClick={handleStart} disabled={busy}>
-        {busy ? "Starting…" : "Start Battle"}
-      </button>
-      {error && <p role="alert">{error}</p>}
-    </main>
-  );
-}
 const currentQuestion = game.currentQuestion;
   return (
 
     <main className="battle-page">
 
-      <h1>EduGame — Adventure Battle</h1>
+      <button className="back-to-menu" type="button" disabled={busy} onClick={onBack}>
+        Main Menu
+      </button>
+      <h1>{adventure?.name ?? "Standard Game"}</h1>
 
  
 
@@ -163,7 +151,7 @@ const currentQuestion = game.currentQuestion;
 
             {game.gameOver && (
 
-              <button disabled={busy} onClick={() => runBattleAction(restartBattle)}>
+              <button disabled={busy} onClick={() => runBattleAction(() => restartBattle(token, adventure?.id))}>
 
                 Play Again
 
@@ -202,7 +190,7 @@ const currentQuestion = game.currentQuestion;
 
                   key={move.name}
 
-                  onClick={() => useMove(move.name)}
+                  	onClick={() => handleMove(move.name)}
 
                   disabled={
                     busy ||
