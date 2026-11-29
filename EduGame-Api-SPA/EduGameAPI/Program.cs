@@ -8,6 +8,7 @@ using EduGameAPI.Services;
 
 using Microsoft.EntityFrameworkCore;
 
+using Microsoft.AspNetCore.Identity;
  
 
 var builder = WebApplication.CreateBuilder(args);
@@ -27,7 +28,10 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
  
+builder.Services.AddIdentityApiEndpoints<IdentityUser>()
+    .AddEntityFrameworkStores<ApplicationDbContext>();
 
+builder.Services.AddAuthorization();
 builder.Services.AddScoped<IQuestionRepository, QuestionRepository>();
 
 builder.Services.AddScoped<BattleService>();
@@ -85,10 +89,11 @@ app.UseRouting();
 app.UseCors("React");
 
 app.UseSession();
+app.UseAuthentication();
+app.UseAuthorization();
 
+app.MapGroup("/api/auth").MapIdentityApi<IdentityUser>();
 app.MapControllers();
-
- 
 
 // Add shared starter questions if the database has none.
 
