@@ -21,7 +21,8 @@ public class SubjectsController : Controller
     public async Task<IActionResult> Index()
     {
         var ownerId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-        var subjects = await _subjects.GetAccessibleAsync(ownerId, User.IsInRole("Admin"));
+        var subjects = (await _subjects.GetAccessibleAsync(ownerId, User.IsInRole("Admin")))
+            .Where(subject => User.IsInRole("Admin") || !subject.IsShared);
         return View(subjects.Select(s => new SubjectListItemViewModel
         {
             Id = s.Id, Name = s.Name, IsShared = s.IsShared, QuestionCount = s.Questions.Count

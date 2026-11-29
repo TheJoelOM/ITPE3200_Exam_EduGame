@@ -12,9 +12,11 @@ public class QuestionRepository : IQuestionRepository
     public async Task<List<Question>> SearchAsync(string ownerId, bool isAdmin, string? searchText, int? subjectId, string? difficulty)
     {
         var query = _context.Questions.Include(q => q.Subject).AsQueryable();
+        // Shared questions are used by the public adventure, but regular users
+        // do not browse shared questions through the management screens.
         query = isAdmin
             ? query.Where(q => q.Subject.IsShared || q.Subject.OwnerId == ownerId)
-            : query.Where(q => q.Subject.IsShared || q.Subject.OwnerId == ownerId);
+            : query.Where(q => !q.Subject.IsShared && q.Subject.OwnerId == ownerId);
 
         if (!string.IsNullOrWhiteSpace(searchText))
         {
