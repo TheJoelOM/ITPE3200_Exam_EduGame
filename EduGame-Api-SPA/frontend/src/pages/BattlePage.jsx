@@ -1,5 +1,5 @@
 import { useState } from "react";
-
+import { startBattle } from "../services/battleApi";
 import "./BattlePage.css";
 
  
@@ -69,7 +69,22 @@ function initialGame() {
 
 export default function BattlePage() {
 
-  const [game, setGame] = useState(initialGame);
+  const [game, setGame] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleStart() {
+   setBusy(true);
+   setError("");
+
+   try {
+     setGame(await startBattle());
+   } catch (err) {
+     setError(err.response?.data?.message ?? "Could not start the battle.");
+   } finally {
+     setBusy(false);
+   }
+ }
 
   function answerQuestion(option) {
 
@@ -179,7 +194,17 @@ export default function BattlePage() {
   }
 
  
-
+if (!game) {
+  return (
+    <main className="battle-page">
+      <h1>EduGame — Adventure Battle</h1>
+      <button onClick={handleStart} disabled={busy}>
+        {busy ? "Starting…" : "Start Battle"}
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </main>
+  );
+}
   return (
 
     <main className="battle-page">
