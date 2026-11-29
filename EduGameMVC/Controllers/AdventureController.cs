@@ -35,7 +35,7 @@ public class AdventureController : Controller
     {
         var standard = await _adventures.GetStandardAsync();
         if (standard == null) return NotFound("The shared Datasikkerhet adventure has not been initialized.");
-        return RedirectToAction("Start", "Game", new { id = standard.Id });
+        return RedirectToAction(nameof(GameController.StartDatasikkerhet), "Game");
     }
 
     public async Task<IActionResult> Create()
@@ -53,7 +53,17 @@ public class AdventureController : Controller
         if (!ModelState.IsValid) { await PopulateSubjects(model); return View(model); }
         try
         {
-            await _adventures.SaveAsync(new Adventure { Name = model.Name.Trim(), OwnerId = UserId, IsShared = false }, model.SelectedSubjectIds);
+            var saved = await _adventures.SaveAsync(
+                new Adventure { Name = model.Name.Trim(), OwnerId = UserId, IsShared = false },
+                model.SelectedSubjectIds);
+            if (!saved)
+            {
+                _logger.LogWarning("Adventure creation failed for user {UserId}.", UserId);
+                ModelState.AddModelError(string.Empty, "The adventure could not be saved. Please try again.");
+                await PopulateSubjects(model);
+                return View(model);
+            }
+
             _logger.LogInformation("User {UserId} created adventure {AdventureName}.", UserId, model.Name);
             return RedirectToAction(nameof(Index));
         }
@@ -87,7 +97,15 @@ public class AdventureController : Controller
         try
         {
             adventure.Name = model.Name.Trim();
-            await _adventures.SaveAsync(adventure, model.SelectedSubjectIds);
+            var saved = await _adventures.SaveAsync(adventure, model.SelectedSubjectIds);
+            if (!saved)
+            {
+                _logger.LogWarning("Adventure update failed for adventure {AdventureId}.", id);
+                ModelState.AddModelError(string.Empty, "The adventure could not be saved. Please try again.");
+                await PopulateSubjects(model);
+                return View(model);
+            }
+
             _logger.LogInformation("User {UserId} updated adventure {AdventureId}.", UserId, id);
             return RedirectToAction(nameof(Index));
         }
@@ -112,7 +130,23 @@ public class AdventureController : Controller
     {
         var adventure = await _adventures.GetAccessibleByIdAsync(id, UserId, User.IsInRole("Admin"));
         if (adventure == null || !CanManage(adventure)) return NotFound();
-        await _adventures.DeleteAsync(id);
+
+        try
+        {
+            if (!await _adventures.DeleteAsync(id))
+            {
+                _logger.LogWarning("Adventure deletion failed for adventure {AdventureId}.", id);
+                TempData["Error"] = "The adventure could not be deleted. Please try again.";
+                return RedirectToAction(nameof(Index));
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not delete adventure {AdventureId}.", id);
+            TempData["Error"] = "The adventure could not be deleted. Please try again.";
+            return RedirectToAction(nameof(Index));
+        }
+
         _logger.LogInformation("User {UserId} deleted adventure {AdventureId}.", UserId, id);
         return RedirectToAction(nameof(Index));
     }

@@ -63,19 +63,16 @@ public class QuestionsController : Controller
             return View(model);
         }
 
-        try
+        if (!await _questions.AddAsync(ToEntity(model, subject!)))
         {
-            await _questions.AddAsync(ToEntity(model, subject!));
-            _logger.LogInformation("User {UserId} created a question in subject {SubjectId}.", CurrentUserId, subject!.Id);
-            return RedirectToAction(nameof(Index));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to create a question for user {UserId}.", CurrentUserId);
+            _logger.LogWarning("Question creation failed for user {UserId} in subject {SubjectId}.", CurrentUserId, subject!.Id);
             ModelState.AddModelError(string.Empty, "The question could not be saved. Please try again.");
             await PopulateSubjects(model);
             return View(model);
         }
+
+        _logger.LogInformation("User {UserId} created a question in subject {SubjectId}.", CurrentUserId, subject!.Id);
+        return RedirectToAction(nameof(Index));
     }
 
     public async Task<IActionResult> Edit(int id)
@@ -101,19 +98,16 @@ public class QuestionsController : Controller
             return View(model);
         }
 
-        try
+        if (!await _questions.UpdateAsync(ToEntity(model, subject!)))
         {
-            await _questions.UpdateAsync(ToEntity(model, subject!));
-            _logger.LogInformation("User {UserId} updated question {QuestionId}.", CurrentUserId, id);
-            return RedirectToAction(nameof(Index));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to update question {QuestionId}.", id);
+            _logger.LogWarning("Question update failed for question {QuestionId} and user {UserId}.", id, CurrentUserId);
             ModelState.AddModelError(string.Empty, "The question could not be updated. Please try again.");
             await PopulateSubjects(model);
             return View(model);
         }
+
+        _logger.LogInformation("User {UserId} updated question {QuestionId}.", CurrentUserId, id);
+        return RedirectToAction(nameof(Index));
     }
 
     public async Task<IActionResult> Delete(int id)
@@ -128,16 +122,14 @@ public class QuestionsController : Controller
     {
         var question = await _questions.GetByIdAsync(id);
         if (question == null || !CanManage(question.Subject)) return NotFound();
-        try
+        if (!await _questions.DeleteAsync(id))
         {
-            await _questions.DeleteAsync(id);
-            _logger.LogInformation("User {UserId} deleted question {QuestionId}.", CurrentUserId, id);
+            _logger.LogWarning("Question deletion failed for question {QuestionId} and user {UserId}.", id, CurrentUserId);
+            TempData["Error"] = "The question could not be deleted. Please try again.";
+            return RedirectToAction(nameof(Index));
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to delete question {QuestionId}.", id);
-            TempData["Error"] = "The question could not be deleted. It may be in use.";
-        }
+
+        _logger.LogInformation("User {UserId} deleted question {QuestionId}.", CurrentUserId, id);
         return RedirectToAction(nameof(Index));
     }
 

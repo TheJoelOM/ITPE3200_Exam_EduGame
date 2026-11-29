@@ -3,8 +3,8 @@ namespace EduGameMVC.Models
     public class GameState
     {
         public int PlayerHealth { get; set; } = 100;
-        public int EnemyHealth { get; set; } = 100;
-        public int EnemyMaxHealth { get; set; } = 100;
+        public int EnemyHealth { get; set; } = 80;
+        public int EnemyMaxHealth { get; set; } = 80;
         public int Level { get; set; } = 1;
         public int SpecialPoints { get; set; } = 0;
         public int CorrectAnswerStreak { get; set; } = 0;
@@ -25,7 +25,7 @@ namespace EduGameMVC.Models
         public int EnemyPoisonTurnsRemaining { get; set; } = 0;
 
         public int PreviousPlayerHealth { get; set; } = 100;
-        public int PreviousEnemyHealth { get; set; } = 100;
+        public int PreviousEnemyHealth { get; set; } = 80;
 
         public string BattleMessage { get; set; } = "Choose a move!";
     }

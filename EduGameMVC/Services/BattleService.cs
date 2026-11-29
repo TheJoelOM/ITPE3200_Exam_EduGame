@@ -2,12 +2,14 @@ using EduGameMVC.Models;
 
 namespace EduGameMVC.Services
 {
+    public readonly record struct AnswerOutcome(bool IsCorrect, int Reward);
+
     public class BattleService
     {
         private const int MaxHealth = 100;
-        private const int BaseEnemyHealth = 100;
-        private const int EnemyHealthPerLevel = 25;
-        private const int EnemyDamagePerLevel = 5;
+        private const int BaseEnemyHealth = 80;
+        private const int EnemyHealthPerLevel = 20;
+        private const int EnemyDamagePerLevel = 2;
         private const int PoisonDamagePerTurn = 6;
         private const int PoisonDuration = 5;
 
@@ -18,6 +20,13 @@ namespace EduGameMVC.Services
             ("Robot Monster", "/images/game/robot_monster.png"),
             ("Snake Monster", "/images/game/Snake_Monster.png")
         ];
+
+        private readonly IBattleRandom _random;
+
+        public BattleService(IBattleRandom random)
+        {
+            _random = random;
+        }
 
         public GameState StartBattle()
         {
@@ -54,14 +63,14 @@ namespace EduGameMVC.Services
             switch (move)
             {
                 case "Light":
-                    DamageEnemy(game, Random.Shared.Next(6, 13));
+                    DamageEnemy(game, _random.Next(6, 13));
                     break;
 
                 case "Heavy":
                     if (!SpendSpecialPoints(game, 3))
                         return false;
 
-                    DamageEnemy(game, Random.Shared.Next(12, 19));
+                    DamageEnemy(game, _random.Next(12, 19));
                     break;
 
                 case "Block":
@@ -107,7 +116,7 @@ namespace EduGameMVC.Services
             if (game.GameOver)
                 return;
 
-            int damage = Random.Shared.Next(5, 11) + EnemyDamagePerLevel * (game.Level - 1);
+            int damage = _random.Next(5, 11) + EnemyDamagePerLevel * (game.Level - 1);
 
             if (game.BlockNextAttack)
             {
@@ -149,6 +158,33 @@ namespace EduGameMVC.Services
             };
             AwardSpecialPoints(game, reward);
             return reward;
+        }
+
+        public AnswerOutcome SubmitAnswer(GameState game, string selectedOption, string correctOption, string difficulty)
+        {
+            var isCorrect = string.Equals(selectedOption, correctOption, StringComparison.OrdinalIgnoreCase);
+            var reward = 0;
+            game.LastAnswerWasCorrect = isCorrect;
+
+            if (isCorrect)
+            {
+                reward = AwardCorrectAnswer(game, difficulty);
+                game.CorrectAnswerStreak++;
+            }
+            else
+            {
+                game.CorrectAnswerStreak = 0;
+            }
+
+            switch (difficulty.Trim().ToLowerInvariant())
+            {
+                case "easy": game.EasyQuestionsAnswered++; break;
+                case "medium": game.MediumQuestionsAnswered++; break;
+                case "hard": game.HardQuestionsAnswered++; break;
+            }
+
+            game.QuestionAnswered = true;
+            return new AnswerOutcome(isCorrect, reward);
         }
 
         private static bool CanPlayerAct(GameState game)

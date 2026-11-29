@@ -8,6 +8,6 @@ public interface IAdventureRepository
     Task<Adventure?> GetByIdAsync(int id);
     Task<Adventure?> GetAccessibleByIdAsync(int id, string ownerId, bool isAdmin);
     Task<Adventure?> GetStandardAsync();
-    Task SaveAsync(Adventure adventure, IReadOnlyCollection<int> subjectIds);
-    Task DeleteAsync(int id);
+    Task<bool> SaveAsync(Adventure adventure, IReadOnlyCollection<int> subjectIds);
+    Task<bool> DeleteAsync(int id);
 }
