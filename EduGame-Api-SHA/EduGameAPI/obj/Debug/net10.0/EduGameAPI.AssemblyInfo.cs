@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("EduGameAPI")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b6539d47405b96de4790e1f8c1dc154462d4c82f")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+39a5036130f9cacd81cdd047528da659a32605f6")]
 [assembly: System.Reflection.AssemblyProductAttribute("EduGameAPI")]
 [assembly: System.Reflection.AssemblyTitleAttribute("EduGameAPI")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
