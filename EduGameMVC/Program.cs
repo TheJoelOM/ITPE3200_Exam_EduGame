@@ -3,11 +3,21 @@ using EduGameMVC.Repositories;
 using EduGameMVC.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddSerilog((_, logger) => logger
+    .MinimumLevel.Information()
+    .Filter.ByExcluding(logEvent =>
+        logEvent.Properties.TryGetValue("SourceContext", out var sourceContext) &&
+        sourceContext.ToString().Contains(
+            "Microsoft.EntityFrameworkCore.Database.Command",
+            StringComparison.Ordinal))
+    .WriteTo.Console()
+    .WriteTo.File($"Logs/edugame_{DateTime.Now:yyyyMMdd_HHmmss}.log"));
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(
@@ -43,6 +53,8 @@ builder.Services.AddSession();
 
 var app = builder.Build();
 
+app.UseSerilogRequestLogging();
+
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
@@ -70,7 +82,17 @@ app.MapControllerRoute(
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    await db.Database.MigrateAsync();
+    try
+    {
+        await db.Database.MigrateAsync();
+    }
+    catch (Exception exception)
+    {
+        var startupLogger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+        startupLogger.LogCritical(exception, "Database migration failed during application startup.");
+        throw;
+    }
+
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
     var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
     if (!await roleManager.RoleExistsAsync("Admin"))

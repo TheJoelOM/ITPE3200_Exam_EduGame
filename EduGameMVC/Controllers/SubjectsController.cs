@@ -35,12 +35,19 @@ public class SubjectsController : Controller
     public async Task<IActionResult> Create(SubjectViewModel model)
     {
         if (!ModelState.IsValid) return View(model);
-        await _subjects.AddAsync(new Subject
+        var subject = new Subject
         {
             Name = model.Name.Trim(),
             OwnerId = User.FindFirstValue(ClaimTypes.NameIdentifier),
             IsShared = false
-        });
+        };
+        if (!await _subjects.AddAsync(subject))
+        {
+            _logger.LogWarning("Subject creation failed for user {UserId}.", User.FindFirstValue(ClaimTypes.NameIdentifier));
+            ModelState.AddModelError(string.Empty, "The subject could not be saved. Please try again.");
+            return View(model);
+        }
+
         _logger.LogInformation("User {UserId} created subject {SubjectName}.", User.FindFirstValue(ClaimTypes.NameIdentifier), model.Name);
         return RedirectToAction(nameof(Index));
     }
@@ -60,7 +67,13 @@ public class SubjectsController : Controller
         if (subject == null || !CanManage(subject)) return NotFound();
         if (!ModelState.IsValid) return View(model);
         subject.Name = model.Name.Trim();
-        await _subjects.UpdateAsync(subject);
+        if (!await _subjects.UpdateAsync(subject))
+        {
+            _logger.LogWarning("Subject update failed for subject {SubjectId} and user {UserId}.", id, User.FindFirstValue(ClaimTypes.NameIdentifier));
+            ModelState.AddModelError(string.Empty, "The subject could not be updated. Please try again.");
+            return View(model);
+        }
+
         _logger.LogInformation("User {UserId} updated subject {SubjectId}.", User.FindFirstValue(ClaimTypes.NameIdentifier), id);
         return RedirectToAction(nameof(Index));
     }
@@ -77,11 +90,21 @@ public class SubjectsController : Controller
     {
         var subject = await _subjects.GetByIdAsync(id);
         if (subject == null || !CanManage(subject)) return NotFound();
-        if (!await _subjects.DeleteAsync(id))
+        var result = await _subjects.DeleteAsync(id);
+        if (result == SubjectDeleteResult.InUse)
         {
             TempData["Error"] = "Remove this subject from adventures and delete its questions before deleting it.";
             return RedirectToAction(nameof(Index));
         }
+
+        if (result == SubjectDeleteResult.NotFound) return NotFound();
+        if (result == SubjectDeleteResult.Failed)
+        {
+            _logger.LogWarning("Subject deletion failed for subject {SubjectId} and user {UserId}.", id, User.FindFirstValue(ClaimTypes.NameIdentifier));
+            TempData["Error"] = "The subject could not be deleted. Please try again.";
+            return RedirectToAction(nameof(Index));
+        }
+
         _logger.LogInformation("User {UserId} deleted subject {SubjectId}.", User.FindFirstValue(ClaimTypes.NameIdentifier), id);
         return RedirectToAction(nameof(Index));
     }

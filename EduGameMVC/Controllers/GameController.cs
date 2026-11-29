@@ -15,16 +15,19 @@ namespace EduGameMVC.Controllers
         private readonly IQuestionRepository _questionRepository;
         private readonly IAdventureRepository _adventureRepository;
         private readonly IAdventureBestRecordRepository _bestRecordRepository;
+        private readonly ILogger<GameController> _logger;
         private const string GameSessionKey = "CurrentGame";
         private const string GuestRecordCookie = "EduGameGuestRecord";
 
         public GameController(BattleService battleService, IQuestionRepository questionRepository,
-            IAdventureRepository adventureRepository, IAdventureBestRecordRepository bestRecordRepository)
+            IAdventureRepository adventureRepository, IAdventureBestRecordRepository bestRecordRepository,
+            ILogger<GameController> logger)
         {
             _battleService = battleService;
             _questionRepository = questionRepository;
             _adventureRepository = adventureRepository;
             _bestRecordRepository = bestRecordRepository;
+            _logger = logger;
         }
 
         public async Task<IActionResult> Index()
@@ -40,7 +43,11 @@ namespace EduGameMVC.Controllers
             if (game.AdventureId == 0)
             {
                 var standard = await _adventureRepository.GetStandardAsync();
-                if (standard == null) return NotFound("The shared Datasikkerhet adventure is not initialized.");
+                if (standard == null)
+                {
+                    _logger.LogError("The shared Datasikkerhet adventure is not initialized.");
+                    return NotFound("The shared Datasikkerhet adventure is not initialized.");
+                }
                 game.AdventureId = standard.Id;
                 SaveGame(game);
             }
@@ -59,7 +66,12 @@ namespace EduGameMVC.Controllers
                 : null;
             var adventure = await _adventureRepository.GetAccessibleByIdAsync(game.AdventureId,
                 User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty, User.IsInRole("Admin"));
-            if (adventure == null) return Forbid();
+            if (adventure == null)
+            {
+                _logger.LogWarning("User {UserId} tried to open inaccessible adventure {AdventureId}.",
+                    User.FindFirstValue(ClaimTypes.NameIdentifier), game.AdventureId);
+                return Forbid();
+            }
             if (currentQuestion != null && !adventure.AdventureSubjects.Any(link => link.SubjectId == currentQuestion.SubjectId))
             {
                 game.CurrentQuestionId = null;
@@ -90,6 +102,7 @@ namespace EduGameMVC.Controllers
             var game = _battleService.StartBattle();
             game.AdventureId = adventure.Id;
             SaveGame(game);
+            _logger.LogInformation("User {UserId} started adventure {AdventureId}.", ownerId, adventure.Id);
             return RedirectToAction(nameof(Index));
         }
 
@@ -101,6 +114,7 @@ namespace EduGameMVC.Controllers
             var game = _battleService.StartBattle();
             game.AdventureId = standard.Id;
             SaveGame(game);
+            _logger.LogInformation("A player started the shared Datasikkerhet adventure.");
             return RedirectToAction(nameof(Index));
         }
 
@@ -219,6 +233,8 @@ namespace EduGameMVC.Controllers
             if (game.PlayerHealth <= 0)
             {
                 game.BattleMessage = "Defeat!";
+                _logger.LogInformation("Player was defeated on level {Level} in adventure {AdventureId}.",
+                    game.Level, game.AdventureId);
                 await _bestRecordRepository.RecordIfHigherAsync(game.AdventureId, GetRecordPlayerKey(), game.Level);
             }
             else if (game.EnemyHealth <= 0)
@@ -246,6 +262,7 @@ namespace EduGameMVC.Controllers
             var game = _battleService.StartBattle();
             if (currentGame != null) game.AdventureId = currentGame.AdventureId;
             SaveGame(game);
+            _logger.LogInformation("A battle was restarted for adventure {AdventureId}.", game.AdventureId);
 
             return RedirectToAction(nameof(Index));
         }
