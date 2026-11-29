@@ -48,7 +48,7 @@ public class AdventureController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(AdventureViewModel model)
     {
-        var accessible = await _subjects.GetAccessibleAsync(UserId, User.IsInRole("Admin"));
+        var accessible = await GetSubjectsAvailableForAdventureAsync();
         ValidateSubjectSelection(model, accessible);
         if (!ModelState.IsValid) { await PopulateSubjects(model); return View(model); }
         try
@@ -81,7 +81,7 @@ public class AdventureController : Controller
         if (id != model.Id) return BadRequest();
         var adventure = await _adventures.GetAccessibleByIdAsync(id, UserId, User.IsInRole("Admin"));
         if (adventure == null || !CanManage(adventure)) return NotFound();
-        var accessible = await _subjects.GetAccessibleAsync(UserId, User.IsInRole("Admin"));
+        var accessible = await GetSubjectsAvailableForAdventureAsync();
         ValidateSubjectSelection(model, accessible);
         if (!ModelState.IsValid) { await PopulateSubjects(model); return View(model); }
         try
@@ -124,7 +124,7 @@ public class AdventureController : Controller
 
     private async Task PopulateSubjects(AdventureViewModel model)
     {
-        var subjects = await _subjects.GetAccessibleAsync(UserId, User.IsInRole("Admin"));
+        var subjects = await GetSubjectsAvailableForAdventureAsync();
         model.SubjectOptions = subjects.Select(s => new SelectListItem(s.IsShared ? $"{s.Name} (Shared)" : s.Name, s.Id.ToString(), model.SelectedSubjectIds.Contains(s.Id))).ToList();
     }
 
@@ -132,6 +132,14 @@ public class AdventureController : Controller
     {
         if (model.SelectedSubjectIds.Count == 0) ModelState.AddModelError(nameof(model.SelectedSubjectIds), "Choose at least one subject for the adventure.");
         if (model.SelectedSubjectIds.Except(accessible.Select(s => s.Id)).Any()) ModelState.AddModelError(nameof(model.SelectedSubjectIds), "One or more selected subjects are not available to you.");
+    }
+
+    private async Task<List<Subject>> GetSubjectsAvailableForAdventureAsync()
+    {
+        var subjects = await _subjects.GetAccessibleAsync(UserId, User.IsInRole("Admin"));
+        // Datasikkerhet is played through its standard adventure. Keep its shared
+        // question bank out of regular users' customizable adventures.
+        return subjects.Where(subject => User.IsInRole("Admin") || !subject.IsShared).ToList();
     }
 
     private static AdventureListItemViewModel ToListItem(Adventure a) => new()

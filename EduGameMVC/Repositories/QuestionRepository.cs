@@ -38,8 +38,9 @@ public class QuestionRepository : IQuestionRepository
             .Include(q => q.Subject)
             .Where(q => q.Subject.AdventureSubjects.Any(link =>
                 link.AdventureId == adventureId &&
-                (link.Adventure.IsShared || link.Adventure.OwnerId == ownerId)))
-            .Where(q => q.Subject.IsShared || q.Subject.OwnerId == ownerId)
+                ((link.Adventure.IsShared && q.Subject.IsShared) ||
+                 (!link.Adventure.IsShared && link.Adventure.OwnerId == ownerId &&
+                  !q.Subject.IsShared && q.Subject.OwnerId == ownerId))))
             .ToListAsync();
 
         return questions.Count == 0 ? null : questions[Random.Shared.Next(questions.Count)];
