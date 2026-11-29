@@ -39,5 +39,15 @@
     "C:\\Users\\sidra\\.nuget\\packages\\system.composition.runtime\\9.0.0\\system.composition.runtime.9.0.0.nupkg.sha512",
     "C:\\Users\\sidra\\.nuget\\packages\\system.composition.typedparts\\9.0.0\\system.composition.typedparts.9.0.0.nupkg.sha512"
   ],
-  "logs": []
+  "logs": [
+    {
+      "code": "Undefined",
+      "level": "Warning",
+      "message": "Problem reading the cache file C:\\Users\\sidra\\turnbasedgame\\ITPE3200_Exam_EduGame\\EduGame-Api-SHA\\EduGameAPI\\obj\\project.nuget.cache : '<' is an invalid start of a property name. Expected a '\"'. Path: $ | LineNumber: 2 | BytePositionInLine: 0.",
+      "projectPath": "C:\\Users\\sidra\\turnbasedgame\\ITPE3200_Exam_EduGame\\EduGame-Api-SHA\\EduGameAPI\\EduGameAPI.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\sidra\\turnbasedgame\\ITPE3200_Exam_EduGame\\EduGame-Api-SHA\\EduGameAPI\\EduGameAPI.csproj",
+      "targetGraphs": []
+    }
+  ]
 }

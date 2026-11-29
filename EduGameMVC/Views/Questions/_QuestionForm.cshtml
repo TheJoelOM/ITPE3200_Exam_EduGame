@@ -1,0 +1,11 @@
+@model EduGameMVC.ViewModels.QuestionViewModel
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<input asp-for="Id" type="hidden" />
+<div class="mb-3"><label asp-for="QuestionText" class="form-label"></label><textarea asp-for="QuestionText" class="form-control"></textarea><span asp-validation-for="QuestionText" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="SubjectId" class="form-label">Subject</label><select asp-for="SubjectId" asp-items="Model.SubjectOptions" class="form-select"><option value="">Choose a subject</option></select><span asp-validation-for="SubjectId" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="OptionA" class="form-label"></label><input asp-for="OptionA" class="form-control" /><span asp-validation-for="OptionA" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="OptionB" class="form-label"></label><input asp-for="OptionB" class="form-control" /><span asp-validation-for="OptionB" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="OptionC" class="form-label"></label><input asp-for="OptionC" class="form-control" /><span asp-validation-for="OptionC" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="OptionD" class="form-label"></label><input asp-for="OptionD" class="form-control" /><span asp-validation-for="OptionD" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="CorrectOption" class="form-label"></label><select asp-for="CorrectOption" class="form-select"><option value="">Choose correct option</option><option>A</option><option>B</option><option>C</option><option>D</option></select><span asp-validation-for="CorrectOption" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="Difficulty" class="form-label"></label><select asp-for="Difficulty" class="form-select"><option value="">Choose difficulty</option><option>Easy</option><option>Medium</option><option>Hard</option></select><span asp-validation-for="Difficulty" class="text-danger"></span></div>

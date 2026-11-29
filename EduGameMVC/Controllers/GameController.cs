@@ -2,6 +2,7 @@ using System.Text.Json;
 using EduGameMVC.Models;
 using EduGameMVC.Repositories;
 using EduGameMVC.Services;
+using EduGameMVC.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
@@ -12,12 +13,14 @@ namespace EduGameMVC.Controllers
     {
         private readonly BattleService _battleService;
         private readonly IQuestionRepository _questionRepository;
+        private readonly IAdventureRepository _adventureRepository;
         private const string GameSessionKey = "CurrentGame";
 
-        public GameController(BattleService battleService, IQuestionRepository questionRepository)
+        public GameController(BattleService battleService, IQuestionRepository questionRepository, IAdventureRepository adventureRepository)
         {
             _battleService = battleService;
             _questionRepository = questionRepository;
+            _adventureRepository = adventureRepository;
         }
 
         public async Task<IActionResult> Index()
@@ -30,15 +33,18 @@ namespace EduGameMVC.Controllers
                 SaveGame(game);
             }
 
+            if (game.AdventureId == 0)
+            {
+                var standard = await _adventureRepository.GetStandardAsync();
+                if (standard == null) return NotFound("The shared Datasikkerhet adventure is not initialized.");
+                game.AdventureId = standard.Id;
+                SaveGame(game);
+            }
+
             if (game.CurrentQuestionId == null && !game.GameOver && !game.EnemyTurnPending)
             {
-                var mode = HttpContext.Session.GetString("AdventureMode") ?? "Datasikkerhet";
-                var subject = mode == "Custom" ? HttpContext.Session.GetString("AdventureSubject") : "Datasikkerhet";
-                var ownerId = mode == "Custom" ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
-                game.AdventureMode = mode;
-                game.AdventureSubject = subject;
-                game.AdventureOwnerId = ownerId;
-                var question = subject == null ? null : await _questionRepository.GetRandomForAdventureAsync(subject, ownerId, mode != "Custom");
+                var question = await _questionRepository.GetRandomForAdventureAsync(game.AdventureId,
+                    User.FindFirstValue(ClaimTypes.NameIdentifier), User.IsInRole("Admin"));
                 game.CurrentQuestionId = question?.Id;
                 game.QuestionAnswered = question == null;
                 SaveGame(game);
@@ -47,35 +53,39 @@ namespace EduGameMVC.Controllers
             var currentQuestion = game.CurrentQuestionId is int questionId
                 ? await _questionRepository.GetByIdAsync(questionId)
                 : null;
-            if (currentQuestion != null && !QuestionBelongsToAdventure(currentQuestion, game))
+            var adventure = await _adventureRepository.GetAccessibleByIdAsync(game.AdventureId,
+                User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty, User.IsInRole("Admin"));
+            if (adventure == null) return Forbid();
+            if (currentQuestion != null && !adventure.AdventureSubjects.Any(link => link.SubjectId == currentQuestion.SubjectId))
             {
                 game.CurrentQuestionId = null;
                 game.QuestionAnswered = false;
                 SaveGame(game);
                 return RedirectToAction(nameof(Index));
             }
-            ViewBag.CurrentQuestion = currentQuestion;
-
-            return View(game);
+            return View(new BattleViewModel { Game = game, CurrentQuestion = currentQuestion, AdventureName = adventure.Name });
         }
 
         [Authorize]
-        public async Task<IActionResult> StartCustom(string subject)
+        public async Task<IActionResult> Start(int id)
         {
             var ownerId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-            if (!(await _questionRepository.GetSubjectsForOwnerAsync(ownerId)).Contains(subject))
-                return Forbid();
-            HttpContext.Session.SetString("AdventureMode", "Custom");
-            HttpContext.Session.SetString("AdventureSubject", subject);
-            SaveGame(_battleService.StartBattle());
+            var adventure = await _adventureRepository.GetAccessibleByIdAsync(id, ownerId, User.IsInRole("Admin"));
+            if (adventure == null || adventure.AdventureSubjects.Count == 0) return NotFound();
+            var game = _battleService.StartBattle();
+            game.AdventureId = adventure.Id;
+            SaveGame(game);
             return RedirectToAction(nameof(Index));
         }
 
-        public IActionResult StartDatasikkerhet()
+        [AllowAnonymous]
+        public async Task<IActionResult> StartDatasikkerhet()
         {
-            HttpContext.Session.SetString("AdventureMode", "Datasikkerhet");
-            HttpContext.Session.Remove("AdventureSubject");
-            SaveGame(_battleService.StartBattle());
+            var standard = await _adventureRepository.GetStandardAsync();
+            if (standard == null) return NotFound();
+            var game = _battleService.StartBattle();
+            game.AdventureId = standard.Id;
+            SaveGame(game);
             return RedirectToAction(nameof(Index));
         }
 
@@ -88,7 +98,9 @@ namespace EduGameMVC.Controllers
                 return RedirectToAction(nameof(Index));
 
             var question = await _questionRepository.GetByIdAsync(game.CurrentQuestionId.Value);
-            if (question == null || !QuestionBelongsToAdventure(question, game))
+            var adventure = await _adventureRepository.GetAccessibleByIdAsync(game.AdventureId,
+                User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty, User.IsInRole("Admin"));
+            if (question == null || adventure == null || !adventure.AdventureSubjects.Any(link => link.SubjectId == question.SubjectId))
                 return RedirectToAction(nameof(Index));
 
             game.LastAnswerWasCorrect = string.Equals(option, question.CorrectOption, StringComparison.OrdinalIgnoreCase);
@@ -210,7 +222,9 @@ namespace EduGameMVC.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult Restart()
         {
+            var currentGame = LoadGame();
             var game = _battleService.StartBattle();
+            if (currentGame != null) game.AdventureId = currentGame.AdventureId;
             SaveGame(game);
 
             return RedirectToAction(nameof(Index));
@@ -233,9 +247,5 @@ namespace EduGameMVC.Controllers
                 JsonSerializer.Serialize(game));
         }
 
-        private bool QuestionBelongsToAdventure(Question question, GameState game) =>
-            game.AdventureMode == "Custom"
-                ? question.OwnerId == game.AdventureOwnerId && question.Subject == game.AdventureSubject
-                : question.OwnerId == null && question.Subject == "Datasikkerhet";
     }
 }

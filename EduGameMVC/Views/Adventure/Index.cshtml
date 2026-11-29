@@ -1,0 +1,23 @@
+@model IEnumerable<EduGameMVC.ViewModels.AdventureListItemViewModel>
+@{ ViewData["Title"] = "Adventures"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div><h1>My Adventures</h1><p>Build a challenge from subjects you own and shared subjects.</p></div>
+    <a asp-action="Create" class="btn btn-primary">Create adventure</a>
+</div>
+<p><a asp-action="Datasikkerhet" class="btn btn-outline-primary">Play Datasikkerhet</a> <a asp-controller="Subjects" asp-action="Index" class="btn btn-outline-secondary">Manage subjects</a> <a asp-controller="Questions" asp-action="Index" class="btn btn-outline-secondary">Manage questions</a></p>
+@if (!Model.Any()) { <div class="alert alert-info">You have not created an adventure yet. Create subjects and questions, then combine them here.</div> }
+<div class="row g-3">
+@foreach (var adventure in Model)
+{
+    <div class="col-md-6 col-xl-4"><article class="card h-100"><div class="card-body">
+        <h2 class="h5">@adventure.Name @if (adventure.IsShared) { <span class="badge text-bg-info">Shared</span> }</h2>
+        <p>@(adventure.SubjectNames.Count == 0 ? "No subjects selected" : string.Join(", ", adventure.SubjectNames))</p>
+        <a asp-controller="Game" asp-action="Start" asp-route-id="@adventure.Id" class="btn btn-primary">Play</a>
+        @if ((!adventure.IsShared || User.IsInRole("Admin")) && adventure.Name != "Datasikkerhet")
+        {
+            <a asp-action="Edit" asp-route-id="@adventure.Id" class="btn btn-outline-secondary">Edit</a>
+            <a asp-action="Delete" asp-route-id="@adventure.Id" class="btn btn-outline-danger">Delete</a>
+        }
+    </div></article></div>
+}
+</div>

@@ -1,0 +1,4 @@
+@model EduGameMVC.ViewModels.SubjectViewModel
+@{ ViewData["Title"] = "Delete subject"; }
+<h1>Delete subject?</h1><p>Delete its questions and remove it from adventures first. Adventures and questions are protected from accidental deletion.</p><div class="alert alert-warning">@Model.Name</div>
+<form asp-action="Delete" method="post"><input type="hidden" name="id" value="@Model.Id" />@Html.AntiForgeryToken()<button class="btn btn-danger">Delete</button> <a asp-action="Index" class="btn btn-secondary">Cancel</a></form>

@@ -1,15 +1,13 @@
 using EduGameMVC.Models;
 
-namespace EduGameMVC.Repositories
+namespace EduGameMVC.Repositories;
+
+public interface IQuestionRepository
 {
-    public interface IQuestionRepository
-    {
-        Task<List<Question>> GetAllAsync();
-        Task<Question?> GetByIdAsync(int id);
-        Task<Question?> GetRandomForAdventureAsync(string subject, string? ownerId, bool shared);
-        Task<List<string>> GetSubjectsForOwnerAsync(string ownerId);
-        Task AddAsync(Question question);
-        Task UpdateAsync(Question question);
-        Task DeleteAsync(int id);
-    }
+    Task<List<Question>> SearchAsync(string ownerId, bool isAdmin, string? searchText, int? subjectId, string? difficulty);
+    Task<Question?> GetByIdAsync(int id);
+    Task<Question?> GetRandomForAdventureAsync(int adventureId, string? ownerId, bool isAdmin);
+    Task AddAsync(Question question);
+    Task UpdateAsync(Question question);
+    Task DeleteAsync(int id);
 }

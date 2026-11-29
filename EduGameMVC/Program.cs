@@ -32,6 +32,8 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 
 builder.Services.AddScoped<IQuestionRepository, QuestionRepository>();
+builder.Services.AddScoped<ISubjectRepository, SubjectRepository>();
+builder.Services.AddScoped<IAdventureRepository, AdventureRepository>();
 
 builder.Services.AddScoped<BattleService>();
 builder.Services.AddDistributedMemoryCache();
@@ -74,9 +76,10 @@ using (var scope = app.Services.CreateScope())
 
     var adminEmail = app.Configuration["AdminBootstrap:Email"];
     var adminPassword = app.Configuration["AdminBootstrap:Password"];
+    IdentityUser? admin = null;
     if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword))
     {
-        var admin = await userManager.FindByEmailAsync(adminEmail);
+        admin = await userManager.FindByEmailAsync(adminEmail);
         if (admin == null)
         {
             admin = new IdentityUser { UserName = adminEmail, Email = adminEmail, EmailConfirmed = true };
@@ -86,10 +89,35 @@ using (var scope = app.Services.CreateScope())
         }
         if (!await userManager.IsInRoleAsync(admin, "Admin"))
             await userManager.AddToRoleAsync(admin, "Admin");
-        // Claim legacy non-standard questions for the initial admin. Datasikkerhet stays shared.
-        var legacy = await db.Questions.Where(q => q.OwnerId == null && q.Subject != "Datasikkerhet").ToListAsync();
-        foreach (var question in legacy) question.OwnerId = admin.Id;
-        if (legacy.Count > 0) await db.SaveChangesAsync();
+    }
+
+    if (admin != null)
+    {
+        // Attach subjects migrated from the former ownerless question list to the initial administrator.
+        var unownedPrivateSubjects = await db.Subjects.Where(s => !s.IsShared && s.OwnerId == null).ToListAsync();
+        foreach (var subject in unownedPrivateSubjects) subject.OwnerId = admin.Id;
+        if (unownedPrivateSubjects.Count > 0) await db.SaveChangesAsync();
+    }
+
+    var sharedSubject = await db.Subjects.FirstOrDefaultAsync(s => s.IsShared && s.Name == "Datasikkerhet");
+    if (sharedSubject == null)
+    {
+        sharedSubject = new EduGameMVC.Models.Subject { Name = "Datasikkerhet", IsShared = true };
+        db.Subjects.Add(sharedSubject);
+        await db.SaveChangesAsync();
+    }
+
+    var standardAdventure = await db.Adventures.FirstOrDefaultAsync(a => a.IsShared && a.Name == "Datasikkerhet");
+    if (standardAdventure == null)
+    {
+        standardAdventure = new EduGameMVC.Models.Adventure { Name = "Datasikkerhet", IsShared = true };
+        db.Adventures.Add(standardAdventure);
+        await db.SaveChangesAsync();
+    }
+    if (!await db.AdventureSubjects.AnyAsync(link => link.AdventureId == standardAdventure.Id && link.SubjectId == sharedSubject.Id))
+    {
+        db.AdventureSubjects.Add(new EduGameMVC.Models.AdventureSubject { AdventureId = standardAdventure.Id, SubjectId = sharedSubject.Id });
+        await db.SaveChangesAsync();
     }
 }
 
