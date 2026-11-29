@@ -1,0 +1,265 @@
+.battle-page {
+
+  max-width: 1060px;
+
+  margin: 30px auto;
+
+  padding: 0 12px;
+
+}
+
+ 
+
+.battle-page h1 {
+
+  text-align: center;
+
+  margin-bottom: 20px;
+
+}
+
+ 
+
+.battle-stage {
+
+  position: relative;
+
+  height: 590px;
+
+  overflow: hidden;
+
+  border: 4px solid #263238;
+
+  background: #75ce6c
+
+    url("/images/game/TurnbasedGame_background.png")
+
+    center / cover no-repeat;
+
+}
+
+ 
+
+.battle-status {
+
+  position: absolute;
+
+  z-index: 3;
+
+  top: 5%;
+
+  width: 28%;
+
+  padding: 12px;
+
+  background: white;
+
+  color: #222;
+
+  border-radius: 8px;
+
+}
+
+ 
+
+.player-status { left: 4%; }
+
+.monster-status { right: 4%; }
+
+ 
+
+.hp-track {
+
+  margin: 8px 0;
+
+  height: 12px;
+
+  background: #ccc;
+
+  border-radius: 10px;
+
+  overflow: hidden;
+
+}
+
+ 
+
+.hp-track div {
+
+  height: 100%;
+
+  background: #27ae60;
+
+  transition: width 0.8s ease;
+
+}
+
+ 
+
+.battle-character {
+
+  position: absolute;
+
+  z-index: 2;
+
+  object-fit: contain;
+
+  image-rendering: pixelated;
+
+}
+
+ 
+
+.battle-monster {
+
+  top: 15%;
+
+  left: 55%;
+
+  height: 34%;
+
+}
+
+ 
+
+.battle-player {
+
+  bottom: 13%;
+
+  left: 10%;
+
+  height: 44%;
+
+}
+
+ 
+
+.battle-command-panel {
+
+  position: absolute;
+
+  z-index: 5;
+
+  bottom: 2%;
+
+  left: 2%;
+
+  right: 2%;
+
+  display: grid;
+
+  grid-template-columns: 1fr 1.3fr;
+
+  gap: 10px;
+
+}
+
+ 
+
+.battle-dialogue,
+
+.battle-questions,
+
+.battle-move-menu {
+
+  background: rgba(255, 255, 255, 0.97);
+
+  color: #222;
+
+  padding: 12px;
+
+  border-radius: 8px;
+
+  min-height: 145px;
+
+}
+
+ 
+
+.battle-questions,
+
+.battle-move-menu {
+
+  display: grid;
+
+  grid-template-columns: 1fr 1fr;
+
+  gap: 6px;
+
+}
+
+ 
+
+.battle-questions strong {
+
+  grid-column: 1 / -1;
+
+}
+
+ 
+
+.battle-command-panel button {
+
+  padding: 7px;
+
+  border: 1px solid #aaa;
+
+  border-radius: 5px;
+
+  background: #f3f3f3;
+
+  color: #222;
+
+  cursor: pointer;
+
+}
+
+ 
+
+.battle-command-panel button:hover:not(:disabled) {
+
+  background: #cfe5ff;
+
+}
+
+ 
+
+.battle-command-panel button:disabled {
+
+  opacity: 0.4;
+
+  cursor: not-allowed;
+
+}
+
+ 
+
+.battle-move-menu small {
+
+  display: block;
+
+  font-size: 11px;
+
+}
+
+ 
+
+@media (max-width: 700px) {
+
+  .battle-stage { height: 560px; }
+
+  .battle-status { width: 38%; font-size: 12px; }
+
+  .battle-player { left: 10%; height: 33%; bottom: 25%; }
+
+  .battle-monster { left: 55%; height: 25%; top: 25%; }
+
+  .battle-command-panel {
+
+    grid-template-columns: 1fr;
+
+    font-size: 12px;
+
+  }
+
+}
