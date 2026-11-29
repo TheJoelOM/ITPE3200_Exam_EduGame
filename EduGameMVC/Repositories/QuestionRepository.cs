@@ -12,9 +12,11 @@ public class QuestionRepository : IQuestionRepository
     public async Task<List<Question>> SearchAsync(string ownerId, bool isAdmin, string? searchText, int? subjectId, string? difficulty)
     {
         var query = _context.Questions.Include(q => q.Subject).AsQueryable();
+        // Shared questions are used by the public adventure, but regular users
+        // do not browse shared questions through the management screens.
         query = isAdmin
             ? query.Where(q => q.Subject.IsShared || q.Subject.OwnerId == ownerId)
-            : query.Where(q => q.Subject.IsShared || q.Subject.OwnerId == ownerId);
+            : query.Where(q => !q.Subject.IsShared && q.Subject.OwnerId == ownerId);
 
         if (!string.IsNullOrWhiteSpace(searchText))
         {
@@ -36,8 +38,9 @@ public class QuestionRepository : IQuestionRepository
             .Include(q => q.Subject)
             .Where(q => q.Subject.AdventureSubjects.Any(link =>
                 link.AdventureId == adventureId &&
-                (link.Adventure.IsShared || link.Adventure.OwnerId == ownerId)))
-            .Where(q => q.Subject.IsShared || q.Subject.OwnerId == ownerId)
+                ((link.Adventure.IsShared && q.Subject.IsShared) ||
+                 (!link.Adventure.IsShared && link.Adventure.OwnerId == ownerId &&
+                  !q.Subject.IsShared && q.Subject.OwnerId == ownerId))))
             .ToListAsync();
 
         return questions.Count == 0 ? null : questions[Random.Shared.Next(questions.Count)];

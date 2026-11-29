@@ -26,7 +26,8 @@ public class QuestionsController : Controller
     {
         var ownerId = CurrentUserId;
         var rows = await _questions.SearchAsync(ownerId, User.IsInRole("Admin"), searchText, subjectId, difficulty);
-        var subjects = await _subjects.GetAccessibleAsync(ownerId, User.IsInRole("Admin"));
+        var subjects = (await _subjects.GetAccessibleAsync(ownerId, User.IsInRole("Admin")))
+            .Where(subject => User.IsInRole("Admin") || !subject.IsShared);
         return View(new QuestionListViewModel
         {
             Questions = rows.Select(ToViewModel),
@@ -141,7 +142,9 @@ public class QuestionsController : Controller
     }
 
     private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-    private bool CanAccess(Subject subject) => subject.IsShared || subject.OwnerId == CurrentUserId;
+    private bool CanAccess(Subject subject) => subject.IsShared
+        ? User.IsInRole("Admin")
+        : subject.OwnerId == CurrentUserId;
     private bool CanManage(Subject subject) => subject.IsShared ? User.IsInRole("Admin") : subject.OwnerId == CurrentUserId;
     private bool CanCreateIn(Subject subject) => subject.IsShared ? User.IsInRole("Admin") : subject.OwnerId == CurrentUserId;
 
