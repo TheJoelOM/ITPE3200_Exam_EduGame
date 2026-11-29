@@ -17,6 +17,7 @@ namespace EduGameMVC.Data
         public DbSet<Subject> Subjects => Set<Subject>();
         public DbSet<Adventure> Adventures => Set<Adventure>();
         public DbSet<AdventureSubject> AdventureSubjects => Set<AdventureSubject>();
+        public DbSet<AdventureBestRecord> AdventureBestRecords => Set<AdventureBestRecord>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -42,6 +43,16 @@ namespace EduGameMVC.Data
                 .WithMany(subject => subject.Questions)
                 .HasForeignKey(question => question.SubjectId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<AdventureBestRecord>()
+                .HasIndex(record => new { record.AdventureId, record.PlayerKey })
+                .IsUnique();
+
+            modelBuilder.Entity<AdventureBestRecord>()
+                .HasOne(record => record.Adventure)
+                .WithMany()
+                .HasForeignKey(record => record.AdventureId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }

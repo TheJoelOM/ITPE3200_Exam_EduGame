@@ -35,6 +35,22 @@ body { margin-bottom: 60px; }
   margin: 0 auto;
 }
 
+.battle-run-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  margin: 0 0 0.75rem;
+  padding: 0.65rem 0.9rem;
+  color: #f4f7ff;
+  background: #102e57;
+  border: 1px solid #27496f;
+  border-radius: 0.5rem;
+}
+
+.battle-run-summary small { color: #c7d5e8; }
+
 .battle-stage {
   position: relative;
   height: clamp(460px, 54vw, 590px);
@@ -136,6 +152,7 @@ body { margin-bottom: 60px; }
 .battle-move-menu button:focus-visible .move-cursor { visibility: visible; }
 
 @media (max-width: 700px) {
+  .battle-run-summary { font-size: 0.85rem; }
   .battle-stage { height: 500px; }
   .battle-status { width: 42%; padding: 0.35rem 0.45rem; font-size: 0.78rem; }
   .monster-status { top: 4%; left: 3%; }

@@ -5,12 +5,45 @@ namespace EduGameMVC.Services
     public class BattleService
     {
         private const int MaxHealth = 100;
+        private const int BaseEnemyHealth = 100;
+        private const int EnemyHealthPerLevel = 25;
+        private const int EnemyDamagePerLevel = 5;
         private const int PoisonDamagePerTurn = 6;
         private const int PoisonDuration = 5;
+
+        private static readonly (string Name, string ImagePath)[] Monsters =
+        [
+            ("Sunflower", "/images/game/Enemy1.png"),
+            ("Phone Monster", "/images/game/Phone_Monster.png"),
+            ("Robot Monster", "/images/game/robot_monster.png"),
+            ("Snake Monster", "/images/game/Snake_Monster.png")
+        ];
 
         public GameState StartBattle()
         {
             return new GameState();
+        }
+
+        public (string Name, string ImagePath) GetMonsterForLevel(int level)
+        {
+            var index = (Math.Max(1, level) - 1) % Monsters.Length;
+            return Monsters[index];
+        }
+
+        public void AdvanceToNextMonster(GameState game)
+        {
+            game.Level++;
+            game.EnemyMaxHealth = BaseEnemyHealth + EnemyHealthPerLevel * (game.Level - 1);
+            game.EnemyHealth = game.EnemyMaxHealth;
+            game.PreviousEnemyHealth = 0;
+            game.EnemyPoisonTurnsRemaining = 0;
+            game.EnemyTurnPending = false;
+            game.EnemyAttackPending = false;
+            game.CurrentQuestionId = null;
+            game.QuestionAnswered = false;
+            game.LastAnswerWasCorrect = false;
+            game.GameOver = false;
+            game.BattleMessage = $"Monster defeated! Level {game.Level} begins.";
         }
 
         public bool UseMove(GameState game, string move)
@@ -74,7 +107,7 @@ namespace EduGameMVC.Services
             if (game.GameOver)
                 return;
 
-            int damage = Random.Shared.Next(5, 11);
+            int damage = Random.Shared.Next(5, 11) + EnemyDamagePerLevel * (game.Level - 1);
 
             if (game.BlockNextAttack)
             {

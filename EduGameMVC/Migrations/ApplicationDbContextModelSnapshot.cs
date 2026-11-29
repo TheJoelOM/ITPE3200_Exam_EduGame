@@ -39,6 +39,34 @@ namespace EduGameMVC.Migrations
                     b.ToTable("Adventures");
                 });
 
+            modelBuilder.Entity("EduGameMVC.Models.AdventureBestRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AdventureId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("HighestLevel")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PlayerKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdventureId", "PlayerKey")
+                        .IsUnique();
+
+                    b.ToTable("AdventureBestRecords");
+                });
+
             modelBuilder.Entity("EduGameMVC.Models.AdventureSubject", b =>
                 {
                     b.Property<int>("AdventureId")
@@ -315,6 +343,17 @@ namespace EduGameMVC.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("EduGameMVC.Models.AdventureBestRecord", b =>
+                {
+                    b.HasOne("EduGameMVC.Models.Adventure", "Adventure")
+                        .WithMany()
+                        .HasForeignKey("AdventureId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Adventure");
                 });
 
             modelBuilder.Entity("EduGameMVC.Models.AdventureSubject", b =>
