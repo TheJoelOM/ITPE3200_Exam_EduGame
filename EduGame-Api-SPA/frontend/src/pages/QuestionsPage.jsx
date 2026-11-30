@@ -24,6 +24,8 @@ function getErrorMessage(error, fallback) {
   return data?.message ?? fallback;
 }
 
+// Questions page: sign in / register, create and edit questions,
+// and search the question list (text, subject and difficulty).
 export default function QuestionsPage({ signedIn, onSignIn, onSignOut, openSubjects }) {
   const [questions, setQuestions] = useState(null);
   const [subjectNames, setSubjectNames] = useState(null);
@@ -61,6 +63,7 @@ export default function QuestionsPage({ signedIn, onSignIn, onSignOut, openSubje
     setMessage("");
   }
 
+  // Signs in and gives the token to App, which saves it.
   async function handleLogin(event) {
     event.preventDefault();
     setBusy(true);
@@ -91,6 +94,7 @@ export default function QuestionsPage({ signedIn, onSignIn, onSignOut, openSubje
     }
   }
 
+  // Creates a new question, or updates the one being edited.
   async function saveQuestion(event) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -117,6 +121,7 @@ export default function QuestionsPage({ signedIn, onSignIn, onSignOut, openSubje
     }
   }
 
+  // Loads the full question (with the answer) and opens it in the form.
   async function editQuestion(id) {
     setBusy(true);
     clearNotices();
@@ -158,6 +163,7 @@ export default function QuestionsPage({ signedIn, onSignIn, onSignOut, openSubje
     setMessage("Signed out.");
   }
 
+  // Reads the filter form and reloads the list (the useEffect above runs again).
   function applyFilters(event) {
     event.preventDefault();
     setError("");
@@ -184,6 +190,7 @@ export default function QuestionsPage({ signedIn, onSignIn, onSignOut, openSubje
             {!signedIn ? "Sign in or register" : editing ? "Edit question" : "Create a question"}
           </h2>
 
+          {/* Signed in: show the question form. Not signed in: show the login form. */}
           {signedIn ? (
             // The key makes React rebuild the form when we switch to another question.
             <form className="study-form" key={editing ? editing.id : "new"} onSubmit={saveQuestion}>

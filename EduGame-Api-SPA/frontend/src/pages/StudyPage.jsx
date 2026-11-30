@@ -33,6 +33,7 @@ export default function StudyPage({ resource, signedIn, openQuestions, openSubje
     loadLists();
   }, [resource, signedIn, isAdventure]);
 
+  // Creates a new item, or updates it if draft has an id (editing).
   async function save(event) {
     event.preventDefault();
     setBusy(true);
@@ -65,6 +66,7 @@ export default function StudyPage({ resource, signedIn, openQuestions, openSubje
     }
   }
 
+  // Puts the chosen row into the form so it can be edited.
   function edit(row) {
     setDraft(row);
     editor.current?.focus();
@@ -99,6 +101,7 @@ export default function StudyPage({ resource, signedIn, openQuestions, openSubje
                   <input value={draft.name} maxLength={100} required
                     onChange={event => setDraft({ ...draft, name: event.target.value })} />
                 </label>
+                {/* Adventures also choose their subjects (many-to-many). */}
                 {isAdventure && (
                   <fieldset className="study-options">
                     <legend>Subjects to practise</legend>

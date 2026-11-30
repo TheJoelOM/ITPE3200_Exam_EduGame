@@ -2,6 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace EduGameMVC.ViewModels;
 
+/// <summary>
+/// Form data for the registration page. Password must be at least 10 characters.
+/// </summary>
 public class RegisterViewModel
 {
     [Required, EmailAddress]

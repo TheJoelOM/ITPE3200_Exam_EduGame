@@ -4,6 +4,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EduGameAPI.Repositories;
 
+/// <summary>
+/// Reads and writes subjects with Entity Framework (async). Errors are logged and re-thrown.
+/// </summary>
 public class SubjectRepository : ISubjectRepository
 {
     private readonly ApplicationDbContext _context;
@@ -15,6 +18,9 @@ public class SubjectRepository : ISubjectRepository
         _logger = logger;
     }
 
+    /// <summary>
+    /// All subjects owned by the user, sorted by name.
+    /// </summary>
     public async Task<List<Subject>> GetAllForOwnerAsync(string ownerId)
     {
         try
@@ -32,6 +38,9 @@ public class SubjectRepository : ISubjectRepository
         }
     }
 
+    /// <summary>
+    /// One subject, only if the user owns it.
+    /// </summary>
     public async Task<Subject?> GetByIdAsync(int id, string ownerId)
     {
         try
@@ -45,7 +54,9 @@ public class SubjectRepository : ISubjectRepository
         }
     }
 
-    // Only returns subjects the user owns, so a user can't add someone else's subject to an adventure.
+    /// <summary>
+    /// Only returns subjects the user owns, so a user can't add someone else's subject to an adventure.
+    /// </summary>
     public async Task<List<Subject>> GetByIdsAsync(int[] ids, string ownerId)
     {
         try
@@ -61,6 +72,9 @@ public class SubjectRepository : ISubjectRepository
         }
     }
 
+    /// <summary>
+    /// Saves a new subject.
+    /// </summary>
     public async Task AddAsync(Subject subject)
     {
         try
@@ -75,6 +89,9 @@ public class SubjectRepository : ISubjectRepository
         }
     }
 
+    /// <summary>
+    /// Saves changes to a subject.
+    /// </summary>
     public async Task UpdateAsync(Subject subject)
     {
         try
@@ -89,6 +106,9 @@ public class SubjectRepository : ISubjectRepository
         }
     }
 
+    /// <summary>
+    /// Deletes a subject.
+    /// </summary>
     public async Task DeleteAsync(Subject subject)
     {
         try

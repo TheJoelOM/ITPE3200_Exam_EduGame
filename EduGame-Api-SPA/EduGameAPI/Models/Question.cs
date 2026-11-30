@@ -3,6 +3,10 @@ using System.ComponentModel.DataAnnotations;
 
 namespace EduGameAPI.Models
 {
+    /// <summary>
+    /// A multiple-choice question. OwnerId is null for the shared starter questions.
+    /// Subject is stored as text and matched against the subject names in an adventure.
+    /// </summary>
     public class Question
     {
         public int Id { get; set; }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import "./BattlePage.css";
 import { playMove, restartBattle, submitAnswer } from "../services/battleApi";
 
+// The moves the player can choose, and how many special points (SP) each one costs.
 const moves = [
   { name: "Light", label: "Light Attack", cost: 0 },
   { name: "Heavy", label: "Heavy Attack", cost: 3 },
@@ -11,6 +12,8 @@ const moves = [
   { name: "Poison", label: "Poison", cost: 8 },
 ];
 
+// Battle screen. The server decides everything (damage, SP, game over);
+// this page only shows the state it gets back and sends the player's choices.
 export default function BattlePage({ adventure, initialGame, onBack }) {
   const [game, setGame] = useState(initialGame);
   const [busy, setBusy] = useState(false);
@@ -82,6 +85,7 @@ export default function BattlePage({ adventure, initialGame, onBack }) {
             )}
           </div>
 
+          {/* Step 1: answer the question. */}
           {!game.gameOver && !game.questionAnswered && currentQuestion && (
             <div className="battle-questions">
               <strong>{currentQuestion.questionText}</strong>
@@ -93,6 +97,7 @@ export default function BattlePage({ adventure, initialGame, onBack }) {
             </div>
           )}
 
+          {/* Step 2: choose a move. Moves the player cannot afford are disabled. */}
           {!game.gameOver && game.questionAnswered && (
             <div className="battle-move-menu">
               {moves.map(move => (

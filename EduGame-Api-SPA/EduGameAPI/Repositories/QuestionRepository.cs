@@ -4,6 +4,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EduGameAPI.Repositories
 {
+    /// <summary>
+    /// Reads and writes questions with Entity Framework (async). Errors are logged and re-thrown.
+    /// </summary>
     public class QuestionRepository : IQuestionRepository
     {
         private readonly ApplicationDbContext _context;
@@ -15,7 +18,9 @@ namespace EduGameAPI.Repositories
             _logger = logger;
         }
 
-        // Search with up to three optional filters: text, subject and difficulty.
+        /// <summary>
+        /// Search with up to three optional filters: text, subject and difficulty (not case sensitive).
+        /// </summary>
         public async Task<List<Question>> SearchAsync(string? text, string? subject, string? difficulty)
         {
             try
@@ -46,7 +51,9 @@ namespace EduGameAPI.Repositories
             }
         }
 
-        // Picks a random question the player is allowed to get in this battle.
+        /// <summary>
+        /// Picks a random question the player is allowed to get in this battle.
+        /// </summary>
         public async Task<Question?> GetRandomForBattleAsync(string? ownerId, IReadOnlyCollection<string> subjects)
         {
             try
@@ -69,12 +76,17 @@ namespace EduGameAPI.Repositories
             }
         }
 
-        // A standard game (ownerId == null) uses the shared questions.
-        // A custom adventure uses the owner's questions whose subject is in the adventure.
+        /// <summary>
+        /// A standard game (ownerId == null) uses the shared questions.
+        /// A custom adventure uses the owner's questions whose subject is in the adventure.
+        /// </summary>
         public static bool IsPlayable(Question question, string? ownerId, IReadOnlyCollection<string> subjects) =>
             question.OwnerId == ownerId &&
             (ownerId is null || subjects.Contains(question.Subject.Trim(), StringComparer.OrdinalIgnoreCase));
 
+        /// <summary>
+        /// Gets one question, or null if it does not exist.
+        /// </summary>
         public async Task<Question?> GetByIdAsync(int id)
         {
             try
@@ -88,6 +100,9 @@ namespace EduGameAPI.Repositories
             }
         }
 
+        /// <summary>
+        /// Saves a new question.
+        /// </summary>
         public async Task AddAsync(Question question)
         {
             try
@@ -102,6 +117,9 @@ namespace EduGameAPI.Repositories
             }
         }
 
+        /// <summary>
+        /// Saves changes to a question.
+        /// </summary>
         public async Task UpdateAsync(Question question)
         {
             try
@@ -116,6 +134,9 @@ namespace EduGameAPI.Repositories
             }
         }
 
+        /// <summary>
+        /// Deletes a question if it exists.
+        /// </summary>
         public async Task DeleteAsync(int id)
         {
             try

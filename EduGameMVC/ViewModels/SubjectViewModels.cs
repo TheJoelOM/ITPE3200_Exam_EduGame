@@ -2,6 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace EduGameMVC.ViewModels;
 
+/// <summary>
+/// Form data for creating and editing a subject.
+/// </summary>
 public class SubjectViewModel
 {
     public int Id { get; set; }
@@ -10,6 +13,9 @@ public class SubjectViewModel
     public string Name { get; set; } = string.Empty;
 }
 
+/// <summary>
+/// One row in the subject list.
+/// </summary>
 public class SubjectListItemViewModel
 {
     public int Id { get; set; }

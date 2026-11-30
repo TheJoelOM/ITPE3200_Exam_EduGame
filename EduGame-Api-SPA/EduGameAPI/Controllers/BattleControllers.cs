@@ -8,6 +8,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EduGameAPI.Controllers;
 
+/// <summary>
+/// REST API for the battle (/api/battle). The game state is kept in the server session,
+/// and every endpoint returns a BattleStateDto that the React app draws.
+/// </summary>
 [ApiController]
 [Route("api/battle")]
 public class BattleController : ControllerBase
@@ -30,7 +34,9 @@ public class BattleController : ControllerBase
 
     private string? CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-    // The game state is stored as JSON in the session between requests.
+    /// <summary>
+    /// Reads the game from the session (null if no game is started).
+    /// </summary>
     private GameState? LoadGame()
     {
         var json = HttpContext.Session.GetString(SessionKey);
@@ -46,12 +52,17 @@ public class BattleController : ControllerBase
         return game;
     }
 
+    /// <summary>
+    /// Stores the game in the session as JSON.
+    /// </summary>
     private void SaveGame(GameState game)
     {
         HttpContext.Session.SetString(SessionKey, JsonSerializer.Serialize(game));
     }
 
-    // Builds the DTO sent to the React app, and picks a new question if needed.
+    /// <summary>
+    /// Builds the DTO sent to the React app, and picks a new question if needed.
+    /// </summary>
     private async Task<BattleStateDto> GetState(GameState game)
     {
         var questionOwner = game.AdventureId is null ? null : game.AdventureOwnerId;
@@ -92,6 +103,9 @@ public class BattleController : ControllerBase
             game.EnemyPoisonTurnsRemaining, game.BattleMessage, visibleQuestion);
     }
 
+    /// <summary>
+    /// POST /api/battle/start - starts the standard game, or a custom adventure if adventureId is given.
+    /// </summary>
     [HttpPost("start")]
     public async Task<ActionResult<BattleStateDto>> Start([FromQuery] int? adventureId = null)
     {
@@ -139,6 +153,9 @@ public class BattleController : ControllerBase
         return Ok(await GetState(game));
     }
 
+    /// <summary>
+    /// GET /api/battle - the current game state.
+    /// </summary>
     [HttpGet]
     public async Task<ActionResult<BattleStateDto>> Get()
     {
@@ -149,6 +166,9 @@ public class BattleController : ControllerBase
         return Ok(await GetState(game));
     }
 
+    /// <summary>
+    /// POST /api/battle/answer - checks the answer. A correct answer gives SP.
+    /// </summary>
     [HttpPost("answer")]
     public async Task<ActionResult<BattleStateDto>> Answer([FromBody] AnswerRequest request)
     {
@@ -190,6 +210,9 @@ public class BattleController : ControllerBase
         return Ok(await GetState(game));
     }
 
+    /// <summary>
+    /// POST /api/battle/attack - uses a move. After this it is the enemy's turn.
+    /// </summary>
     [HttpPost("attack")]
     public async Task<ActionResult<BattleStateDto>> Attack([FromBody] AttackRequest request)
     {
@@ -235,6 +258,9 @@ public class BattleController : ControllerBase
         return Ok(await GetState(game));
     }
 
+    /// <summary>
+    /// POST /api/battle/enemy-turn - step 1 of the enemy turn (only changes the message).
+    /// </summary>
     [HttpPost("enemy-turn")]
     public async Task<ActionResult<BattleStateDto>> EnemyTurn()
     {
@@ -253,6 +279,9 @@ public class BattleController : ControllerBase
         return Ok(await GetState(game));
     }
 
+    /// <summary>
+    /// POST /api/battle/resolve-enemy-attack - step 2: the monster attacks and poison ticks.
+    /// </summary>
     [HttpPost("resolve-enemy-attack")]
     public async Task<ActionResult<BattleStateDto>> ResolveEnemyAttack()
     {
@@ -295,6 +324,9 @@ public class BattleController : ControllerBase
         return Ok(await GetState(game));
     }
 
+    /// <summary>
+    /// POST /api/battle/restart - starts the same adventure again.
+    /// </summary>
     [HttpPost("restart")]
     public Task<ActionResult<BattleStateDto>> Restart([FromQuery] int? adventureId = null)
     {

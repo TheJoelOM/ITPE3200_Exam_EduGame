@@ -8,8 +8,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+// Serilog writes logs to the console and to a new file in Logs/ each time the app starts.
 builder.Services.AddSerilog((_, logger) => logger
     .MinimumLevel.Information()
+    // Skip the very noisy SQL command logs from Entity Framework.
     .Filter.ByExcluding(logEvent =>
         logEvent.Properties.TryGetValue("SourceContext", out var sourceContext) &&
         sourceContext.ToString().Contains(
@@ -22,6 +24,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
+// ASP.NET Core Identity handles users, passwords, roles and the login cookie.
 builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
     {
         options.SignIn.RequireConfirmedAccount = false;
@@ -40,11 +43,13 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 
+// Repositories (Data Access Layer). Scoped = one instance per HTTP request.
 builder.Services.AddScoped<IQuestionRepository, QuestionRepository>();
 builder.Services.AddScoped<ISubjectRepository, SubjectRepository>();
 builder.Services.AddScoped<IAdventureRepository, AdventureRepository>();
 builder.Services.AddScoped<IAdventureBestRecordRepository, AdventureBestRecordRepository>();
 
+// Game services. The session stores the current battle between requests.
 builder.Services.AddSingleton<IBattleRandom, SystemBattleRandom>();
 builder.Services.AddScoped<BattleService>();
 builder.Services.AddDistributedMemoryCache();
@@ -65,6 +70,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+// The session must be enabled before the controllers that read the game from it.
 app.UseSession();
 
 app.UseAuthentication();
@@ -77,7 +83,8 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
-// Bootstrap the admin from local user secrets. Never store its password in source control.
+// On startup: apply database migrations and seed the admin role,
+// the admin user (from user secrets) and the shared "Datasikkerhet" adventure.
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();

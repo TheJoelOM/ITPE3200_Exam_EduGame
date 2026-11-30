@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace EduGameAPI.Dtos;
 
+// One row in the question list. The correct answer is not included.
 public record QuestionListItemDto(
     int Id,
     string QuestionText,
@@ -9,6 +10,7 @@ public record QuestionListItemDto(
     string Difficulty,
     bool CanEdit);
 
+// Body for creating or updating a question, with validation rules.
 public record CreateQuestionRequest(
     [Required, StringLength(250)] string QuestionText,
     [Required] string OptionA,

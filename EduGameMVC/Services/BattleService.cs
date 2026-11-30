@@ -2,13 +2,19 @@ using EduGameMVC.Models;
 
 namespace EduGameMVC.Services
 {
-    // Result of answering a question: was it correct, and how many SP were earned.
+    /// <summary>
+    /// Result of answering a question: was it correct, and how many SP were earned.
+    /// </summary>
     public class AnswerOutcome
     {
         public bool IsCorrect { get; set; }
         public int Reward { get; set; }
     }
 
+    /// <summary>
+    /// Game rules for the battle: moves, damage, special points (SP), poison and levels.
+    /// It does not use the database, which makes it easy to unit test.
+    /// </summary>
     public class BattleService
     {
         private const int MaxHealth = 100;
@@ -18,6 +24,7 @@ namespace EduGameMVC.Services
         private const int PoisonDamagePerTurn = 6;
         private const int PoisonDuration = 5;
 
+        // The monsters cycle in this order: level 1, 2, 3, 4, then back to the first one.
         private static readonly (string Name, string ImagePath)[] Monsters =
         [
             ("Sunflower", "/images/game/Enemy1.png"),
@@ -33,17 +40,26 @@ namespace EduGameMVC.Services
             _random = random;
         }
 
+        /// <summary>
+        /// Creates a new game at level 1 with full health.
+        /// </summary>
         public GameState StartBattle()
         {
             return new GameState();
         }
 
+        /// <summary>
+        /// Returns the monster for a level. The % makes the list repeat after the last monster.
+        /// </summary>
         public (string Name, string ImagePath) GetMonsterForLevel(int level)
         {
             var index = (Math.Max(1, level) - 1) % Monsters.Length;
             return Monsters[index];
         }
 
+        /// <summary>
+        /// Goes to the next level. Each level the monster gets 20 more HP and hits 2 harder.
+        /// </summary>
         public void AdvanceToNextMonster(GameState game)
         {
             game.Level++;
@@ -60,6 +76,9 @@ namespace EduGameMVC.Services
             game.BattleMessage = $"Monster defeated! Level {game.Level} begins.";
         }
 
+        /// <summary>
+        /// Uses a move. Returns false if the move is unknown or the player does not have enough SP.
+        /// </summary>
         public bool UseMove(GameState game, string move)
         {
             if (!CanPlayerAct(game))
@@ -116,6 +135,9 @@ namespace EduGameMVC.Services
             return true;
         }
 
+        /// <summary>
+        /// The monster attacks. Damage is halved (rounded up) if the player used Block.
+        /// </summary>
         public void EnemyAttack(GameState game)
         {
             if (game.GameOver)
@@ -133,6 +155,9 @@ namespace EduGameMVC.Services
             CheckGameOver(game);
         }
 
+        /// <summary>
+        /// Poison deals 6 damage per enemy turn for up to 5 turns.
+        /// </summary>
         public void ApplyPoisonTick(GameState game)
         {
             if (game.GameOver || game.EnemyPoisonTurnsRemaining <= 0)
@@ -144,6 +169,9 @@ namespace EduGameMVC.Services
             CheckGameOver(game);
         }
 
+        /// <summary>
+        /// Adds SP to the player (not after the game is over).
+        /// </summary>
         public void AwardSpecialPoints(GameState game, int amount)
         {
             if (game.GameOver || amount <= 0)
@@ -152,6 +180,9 @@ namespace EduGameMVC.Services
             game.SpecialPoints += amount;
         }
 
+        /// <summary>
+        /// Harder questions give more SP: Easy 4, Medium 6, Hard 8.
+        /// </summary>
         public int AwardCorrectAnswer(GameState game, string difficulty)
         {
             var reward = difficulty switch
@@ -165,6 +196,9 @@ namespace EduGameMVC.Services
             return reward;
         }
 
+        /// <summary>
+        /// Checks an answer, gives SP and updates the streak and the answer statistics.
+        /// </summary>
         public AnswerOutcome SubmitAnswer(GameState game, string selectedOption, string correctOption, string difficulty)
         {
             var isCorrect = string.Equals(selectedOption, correctOption, StringComparison.OrdinalIgnoreCase);
@@ -192,6 +226,9 @@ namespace EduGameMVC.Services
             return new AnswerOutcome { IsCorrect = isCorrect, Reward = reward };
         }
 
+        /// <summary>
+        /// The player can only act when the game is running and both are alive.
+        /// </summary>
         private static bool CanPlayerAct(GameState game)
         {
             return !game.GameOver
@@ -200,6 +237,9 @@ namespace EduGameMVC.Services
                 && game.EnemyHealth > 0;
         }
 
+        /// <summary>
+        /// Removes SP if the player has enough. Returns false otherwise.
+        /// </summary>
         private static bool SpendSpecialPoints(GameState game, int cost)
         {
             if (game.SpecialPoints < cost)
@@ -215,6 +255,9 @@ namespace EduGameMVC.Services
             CheckGameOver(game);
         }
 
+        /// <summary>
+        /// Ends the game when the player or the monster reaches 0 HP.
+        /// </summary>
         private static void CheckGameOver(GameState game)
         {
             if (game.PlayerHealth <= 0)

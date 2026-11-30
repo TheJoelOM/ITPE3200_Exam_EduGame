@@ -1,5 +1,6 @@
 @using Microsoft.AspNetCore.Identity
 @inject SignInManager<IdentityUser> SignInManager
+@* Different links depending on whether the user is signed in. *@
 @if (SignInManager.IsSignedIn(User))
 {
     <span class="nav-link">@User.Identity?.Name</span>

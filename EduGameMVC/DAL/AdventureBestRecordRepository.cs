@@ -3,6 +3,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EduGameMVC.DAL;
 
+/// <summary>
+/// Stores the highest level each player has reached in each adventure.
+/// </summary>
 public class AdventureBestRecordRepository : IAdventureBestRecordRepository
 {
     private readonly ApplicationDbContext _context;
@@ -14,6 +17,9 @@ public class AdventureBestRecordRepository : IAdventureBestRecordRepository
         _logger = logger;
     }
 
+    /// <summary>
+    /// Returns the player's best level, or 1 if the player has no record yet.
+    /// </summary>
     public async Task<int> GetHighestLevelAsync(int adventureId, string playerKey)
     {
         try
@@ -33,7 +39,9 @@ public class AdventureBestRecordRepository : IAdventureBestRecordRepository
         }
     }
 
-    // Saves the level if it is higher than the player's previous best. Returns the best level.
+    /// <summary>
+    /// Saves the level if it is higher than the player's previous best. Returns the best level.
+    /// </summary>
     public async Task<int> RecordIfHigherAsync(int adventureId, string playerKey, int level)
     {
         try

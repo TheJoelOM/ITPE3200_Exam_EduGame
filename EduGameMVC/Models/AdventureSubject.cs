@@ -1,5 +1,8 @@
 namespace EduGameMVC.Models;
 
+/// <summary>
+/// Join table for the many-to-many relationship between Adventure and Subject.
+/// </summary>
 public class AdventureSubject
 {
     public int AdventureId { get; set; }

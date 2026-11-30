@@ -3,6 +3,9 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace EduGameMVC.ViewModels;
 
+/// <summary>
+/// Form data for creating and editing an adventure.
+/// </summary>
 public class AdventureViewModel
 {
     public int Id { get; set; }
@@ -15,6 +18,9 @@ public class AdventureViewModel
     public bool IsShared { get; set; }
 }
 
+/// <summary>
+/// One adventure card in the adventure list.
+/// </summary>
 public class AdventureListItemViewModel
 {
     public int Id { get; set; }
@@ -23,6 +29,9 @@ public class AdventureListItemViewModel
     public IReadOnlyList<string> SubjectNames { get; set; } = [];
 }
 
+/// <summary>
+/// Everything the battle view needs to draw the game screen.
+/// </summary>
 public class BattleViewModel
 {
     public EduGameMVC.Models.GameState Game { get; set; } = new();

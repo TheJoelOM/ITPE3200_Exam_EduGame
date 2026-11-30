@@ -3,6 +3,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EduGameMVC.DAL;
 
+/// <summary>
+/// Reads and writes adventures and the AdventureSubject links (many-to-many).
+/// </summary>
 public class AdventureRepository : IAdventureRepository
 {
     private const string StandardAdventureName = "Datasikkerhet";
@@ -16,6 +19,9 @@ public class AdventureRepository : IAdventureRepository
         _logger = logger;
     }
 
+    /// <summary>
+    /// Shared adventures plus the user's own adventures, with their subjects.
+    /// </summary>
     public async Task<List<Adventure>> GetAccessibleAsync(string ownerId)
     {
         try
@@ -33,7 +39,9 @@ public class AdventureRepository : IAdventureRepository
         }
     }
 
-    // Returns the adventure only if it is shared or owned by the user.
+    /// <summary>
+    /// Returns the adventure only if it is shared or owned by the user.
+    /// </summary>
     public async Task<Adventure?> GetAccessibleByIdAsync(int id, string ownerId)
     {
         try
@@ -49,6 +57,9 @@ public class AdventureRepository : IAdventureRepository
         }
     }
 
+    /// <summary>
+    /// Gets the shared standard adventure "Datasikkerhet".
+    /// </summary>
     public async Task<Adventure?> GetStandardAsync()
     {
         try
@@ -64,7 +75,9 @@ public class AdventureRepository : IAdventureRepository
         }
     }
 
-    // Creates a new adventure, or updates the name and subject list of an existing one.
+    /// <summary>
+    /// Creates a new adventure, or updates the name and subject list of an existing one.
+    /// </summary>
     public async Task<bool> SaveAsync(Adventure adventure, IReadOnlyCollection<int> subjectIds)
     {
         try
@@ -114,6 +127,9 @@ public class AdventureRepository : IAdventureRepository
         }
     }
 
+    /// <summary>
+    /// Deletes an adventure. Returns false if it was not found or deleting failed.
+    /// </summary>
     public async Task<bool> DeleteAsync(int id)
     {
         try

@@ -2,6 +2,9 @@ using EduGameMVC.Models;
 
 namespace EduGameMVC.DAL;
 
+/// <summary>
+/// Data access for subjects.
+/// </summary>
 public interface ISubjectRepository
 {
     Task<List<Subject>> GetAccessibleAsync(string ownerId);

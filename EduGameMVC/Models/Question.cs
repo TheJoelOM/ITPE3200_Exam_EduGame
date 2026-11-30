@@ -2,6 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace EduGameMVC.Models;
 
+/// <summary>
+/// A multiple-choice question with four options. CorrectOption is "A", "B", "C" or "D".
+/// </summary>
 public class Question
 {
     public int Id { get; set; }

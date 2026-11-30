@@ -2,6 +2,9 @@ using EduGameAPI.Models;
 
 namespace EduGameAPI.Repositories;
 
+/// <summary>
+/// Data access for adventures. All methods only return the owner's adventures.
+/// </summary>
 public interface IAdventureRepository
 {
     Task<List<Adventure>> GetAllForOwnerAsync(string ownerId);

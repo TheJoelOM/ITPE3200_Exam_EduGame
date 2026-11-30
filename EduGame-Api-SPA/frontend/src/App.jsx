@@ -5,6 +5,8 @@ import QuestionsPage from "./pages/QuestionsPage";
 import StudyPage from "./pages/StudyPage";
 import { startBattle } from "./services/battleApi";
 
+// Main component. It keeps track of which page is shown and whether the user is signed in.
+// The pages are switched with state instead of a router, so this stays a single page.
 function App() {
   const [page, setPage] = useState("menu");
   // The token is saved in localStorage so the user stays signed in after a page refresh.
@@ -15,6 +17,7 @@ function App() {
 
   const signedIn = token !== "";
 
+  // Saves or removes the login token, both in state and in localStorage.
   function saveToken(newToken) {
     if (newToken) {
       localStorage.setItem("token", newToken);
@@ -29,6 +32,7 @@ function App() {
     setPage(destination);
   }
 
+  // Starts a battle (the standard game if no adventure is given) and opens the battle page.
   async function play(adventure = null) {
     setStarting(true);
     setStartError("");
@@ -46,6 +50,7 @@ function App() {
 
   return (
     <>
+      {/* The navigation is hidden during a battle. */}
       {page !== "battle" && (
         <nav className="game-nav" aria-label="Game pages">
           <button type="button" disabled={starting} aria-current={page === "menu" ? "page" : undefined} onClick={() => navigate("menu")}>Main Menu</button>

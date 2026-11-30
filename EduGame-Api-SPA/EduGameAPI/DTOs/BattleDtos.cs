@@ -1,5 +1,6 @@
 namespace EduGameAPI.Dtos;
 
+// Request bodies for the battle endpoints.
 public record AnswerRequest(string Option);
 
 public record AttackRequest(string Move);
@@ -15,6 +16,7 @@ public record QuestionForPlayerDto(
     string Difficulty,
     string Subject);
 
+// The game state sent to the React app after every battle action.
 public record BattleStateDto(
     int PlayerHealth,
     int EnemyHealth,

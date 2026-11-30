@@ -1,3 +1,5 @@
+// Client-side API service for the battle endpoints.
+
 import api from "./api";
 
 function adventureQuery(adventureId) {

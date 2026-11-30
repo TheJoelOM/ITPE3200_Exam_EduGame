@@ -3,6 +3,9 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace EduGameMVC.ViewModels;
 
+/// <summary>
+/// Form data for a question. The data annotations give both server-side and client-side validation.
+/// </summary>
 public class QuestionViewModel
 {
     public int Id { get; set; }
@@ -28,6 +31,9 @@ public class QuestionViewModel
     public IReadOnlyList<SelectListItem> SubjectOptions { get; set; } = [];
 }
 
+/// <summary>
+/// The question list together with the current search filters.
+/// </summary>
 public class QuestionListViewModel
 {
     public IEnumerable<QuestionViewModel> Questions { get; set; } = [];

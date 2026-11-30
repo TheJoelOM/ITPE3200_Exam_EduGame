@@ -10,6 +10,10 @@ using NSubstitute;
 
 namespace EduGameMVC.Tests.Controllers;
 
+/// <summary>
+/// Negative unit tests for QuestionsController: not found, access denied and invalid input.
+/// The repositories are NSubstitute fakes, so no database is used.
+/// </summary>
 public class QuestionsControllerTests
 {
     private const string UserId = "user-1";
@@ -32,6 +36,7 @@ public class QuestionsControllerTests
         };
     }
 
+    // Negative test: a question that does not exist gives 404 Not Found.
     [Fact]
     public async Task Details_QuestionDoesNotExist_ReturnsNotFound()
     {
@@ -45,6 +50,7 @@ public class QuestionsControllerTests
         Assert.IsType<NotFoundResult>(result);
     }
 
+    // Negative test: a user cannot open another user's question (access denied is shown as Not Found).
     [Fact]
     public async Task Edit_QuestionOwnedByAnotherUser_ReturnsNotFound()
     {
@@ -65,6 +71,7 @@ public class QuestionsControllerTests
         Assert.IsType<NotFoundResult>(result);
     }
 
+    // Negative test: invalid form input shows the form again and nothing is saved.
     [Fact]
     public async Task Create_InvalidModel_ReturnsViewAndDoesNotSave()
     {

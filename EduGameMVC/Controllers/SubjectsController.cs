@@ -7,6 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EduGameMVC.Controllers;
 
+/// <summary>
+/// CRUD for subjects. A subject groups questions together (for example "Web development").
+/// </summary>
 [Authorize]
 public class SubjectsController : Controller
 {
@@ -18,6 +21,9 @@ public class SubjectsController : Controller
         _logger = logger;
     }
 
+    /// <summary>
+    /// Lists the subjects the user can manage. Regular users do not see the shared subjects here.
+    /// </summary>
     public async Task<IActionResult> Index()
     {
         var ownerId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -29,8 +35,14 @@ public class SubjectsController : Controller
         }));
     }
 
+    /// <summary>
+    /// Shows the form for creating a new subject.
+    /// </summary>
     public IActionResult Create() => View(new SubjectViewModel());
 
+    /// <summary>
+    /// Saves a new private subject owned by the signed-in user.
+    /// </summary>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(SubjectViewModel model)
     {
@@ -52,6 +64,9 @@ public class SubjectsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>
+    /// Shows the edit form for a subject the user is allowed to manage.
+    /// </summary>
     public async Task<IActionResult> Edit(int id)
     {
         var subject = await _subjects.GetByIdAsync(id);
@@ -59,6 +74,9 @@ public class SubjectsController : Controller
         return View(new SubjectViewModel { Id = subject.Id, Name = subject.Name });
     }
 
+    /// <summary>
+    /// Saves the new name of the subject.
+    /// </summary>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, SubjectViewModel model)
     {
@@ -78,6 +96,9 @@ public class SubjectsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>
+    /// Shows the delete confirmation page.
+    /// </summary>
     public async Task<IActionResult> Delete(int id)
     {
         var subject = await _subjects.GetByIdAsync(id);
@@ -85,6 +106,10 @@ public class SubjectsController : Controller
         return View(new SubjectViewModel { Id = subject.Id, Name = subject.Name });
     }
 
+    /// <summary>
+    /// Deletes the subject. The repository refuses (InUse) if the subject still has
+    /// questions or is used by an adventure, so no data is lost by accident.
+    /// </summary>
     [HttpPost, ActionName("Delete"), ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
@@ -109,6 +134,10 @@ public class SubjectsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>
+    /// Private subjects can be changed by their owner. Shared subjects only by the admin,
+    /// and the standard "Datasikkerhet" subject can never be changed.
+    /// </summary>
     private bool CanManage(Subject subject) => subject.IsShared
         ? User.IsInRole("Admin") && subject.Name != "Datasikkerhet"
         : subject.OwnerId == User.FindFirstValue(ClaimTypes.NameIdentifier);

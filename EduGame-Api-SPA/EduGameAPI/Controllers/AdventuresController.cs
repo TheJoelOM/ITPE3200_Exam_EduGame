@@ -7,6 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EduGameAPI.Controllers;
 
+/// <summary>
+/// REST API for adventures (/api/adventures). An adventure has many subjects (many-to-many).
+/// </summary>
 [Authorize]
 [ApiController]
 [Route("api/adventures")]
@@ -25,6 +28,9 @@ public class AdventuresController : ControllerBase
 
     private string OwnerId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
+    /// <summary>
+    /// GET /api/adventures - the signed-in user's adventures.
+    /// </summary>
     [HttpGet]
     public async Task<List<AdventureDto>> List()
     {
@@ -32,6 +38,9 @@ public class AdventuresController : ControllerBase
         return adventures.Select(ToDto).ToList();
     }
 
+    /// <summary>
+    /// GET /api/adventures/{id} - one adventure, or 404 if it is not the user's.
+    /// </summary>
     [HttpGet("{id:int}")]
     public async Task<ActionResult<AdventureDto>> Get(int id)
     {
@@ -45,6 +54,9 @@ public class AdventuresController : ControllerBase
         return ToDto(adventure);
     }
 
+    /// <summary>
+    /// POST /api/adventures - creates an adventure with the chosen subjects.
+    /// </summary>
     [HttpPost]
     public async Task<ActionResult<AdventureDto>> Create(AdventureRequest request)
     {
@@ -57,6 +69,9 @@ public class AdventuresController : ControllerBase
         return CreatedAtAction(nameof(Get), new { id = adventure.Id }, ToDto(adventure));
     }
 
+    /// <summary>
+    /// PUT /api/adventures/{id} - changes the name and the subjects.
+    /// </summary>
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, AdventureRequest request)
     {
@@ -76,6 +91,9 @@ public class AdventuresController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>
+    /// DELETE /api/adventures/{id} - deletes an adventure.
+    /// </summary>
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
@@ -91,6 +109,9 @@ public class AdventuresController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>
+    /// Converts the entity to a DTO. Only the subject ids are sent to the client.
+    /// </summary>
     private static AdventureDto ToDto(Adventure adventure)
     {
         var subjectIds = adventure.Subjects.Select(s => s.Id).OrderBy(id => id).ToArray();

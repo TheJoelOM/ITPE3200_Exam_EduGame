@@ -10,6 +10,7 @@
 </head>
 <body>
     <header>
+        @* Main navigation shown on every page. *@
         <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark app-navbar border-bottom box-shadow mb-3">
             <div class="container-fluid">
                 <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">EduGameMVC</a>
@@ -35,6 +36,7 @@
                             <a class="nav-link" asp-area="" asp-controller="Game" asp-action="Index">Game</a>
                         </li>
                     </ul>
+                    @* Shows "Log in / Register" or the user name and "Log out". *@
                     <ul class="navbar-nav"><li class="nav-item d-flex align-items-center"><partial name="_LoginPartial" /></li></ul>
                 </div>
             </div>

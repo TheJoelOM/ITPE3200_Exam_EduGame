@@ -2,6 +2,9 @@ using EduGameAPI.Models;
 
 namespace EduGameAPI.Repositories
 {
+    /// <summary>
+    /// Data access for questions (Repository pattern).
+    /// </summary>
     public interface IQuestionRepository
     {
         Task<List<Question>> SearchAsync(string? text, string? subject, string? difficulty);

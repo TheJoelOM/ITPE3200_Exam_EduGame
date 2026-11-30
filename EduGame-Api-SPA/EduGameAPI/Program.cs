@@ -51,12 +51,14 @@ else
     app.UseHttpsRedirection();
 
 app.UseRouting();
+// Unhandled exceptions are turned into a ProblemDetails JSON response instead of crashing.
 app.UseExceptionHandler();
 app.UseCors("React");
 app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Built-in Identity endpoints: /api/auth/register, /api/auth/login and more.
 app.MapGroup("/api/auth").MapIdentityApi<IdentityUser>();
 app.MapControllers();
 

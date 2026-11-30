@@ -4,6 +4,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EduGameAPI.Repositories;
 
+/// <summary>
+/// Reads and writes adventures with Entity Framework (async). Errors are logged and re-thrown.
+/// </summary>
 public class AdventureRepository : IAdventureRepository
 {
     private readonly ApplicationDbContext _context;
@@ -15,6 +18,9 @@ public class AdventureRepository : IAdventureRepository
         _logger = logger;
     }
 
+    /// <summary>
+    /// All adventures owned by the user, with their subjects.
+    /// </summary>
     public async Task<List<Adventure>> GetAllForOwnerAsync(string ownerId)
     {
         try
@@ -33,6 +39,9 @@ public class AdventureRepository : IAdventureRepository
         }
     }
 
+    /// <summary>
+    /// One adventure with its subjects, only if the user owns it.
+    /// </summary>
     public async Task<Adventure?> GetByIdAsync(int id, string ownerId)
     {
         try
@@ -48,6 +57,9 @@ public class AdventureRepository : IAdventureRepository
         }
     }
 
+    /// <summary>
+    /// Saves a new adventure.
+    /// </summary>
     public async Task AddAsync(Adventure adventure)
     {
         try
@@ -62,6 +74,9 @@ public class AdventureRepository : IAdventureRepository
         }
     }
 
+    /// <summary>
+    /// Saves changes to an adventure (name and subjects).
+    /// </summary>
     public async Task UpdateAsync(Adventure adventure)
     {
         try
@@ -76,6 +91,9 @@ public class AdventureRepository : IAdventureRepository
         }
     }
 
+    /// <summary>
+    /// Deletes an adventure. The links to its subjects are removed too.
+    /// </summary>
     public async Task DeleteAsync(Adventure adventure)
     {
         try

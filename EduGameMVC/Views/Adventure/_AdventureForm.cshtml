@@ -1,6 +1,7 @@
 @model EduGameMVC.ViewModels.AdventureViewModel
 <div asp-validation-summary="ModelOnly" class="text-danger"></div><input asp-for="Id" type="hidden" />
 <div class="mb-3"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger"></span></div>
+@* One checkbox per subject. All checked boxes are posted as the list SelectedSubjectIds. *@
 <fieldset class="mb-3"><legend class="h5">Subjects in this adventure</legend><span asp-validation-for="SelectedSubjectIds" class="text-danger"></span>
 @if (Model.SubjectOptions.Count == 0) { <p>Create a subject before building an adventure.</p> }
 @foreach (var subject in Model.SubjectOptions) { <div class="form-check"><input class="form-check-input" type="checkbox" name="SelectedSubjectIds" value="@subject.Value" checked="@subject.Selected" id="subject-@subject.Value" /><label class="form-check-label" for="subject-@subject.Value">@subject.Text</label></div> }

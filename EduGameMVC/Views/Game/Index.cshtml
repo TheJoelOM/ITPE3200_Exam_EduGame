@@ -15,6 +15,7 @@
             @Model.Game.HardQuestionsAnswered Hard
         </small>
     </section>
+    @* Battle scene: health bars, monster, player and the command panel. *@
     <section class="battle-stage" aria-label="Battle scene">
         <h1 class="visually-hidden">@Model.AdventureName</h1>
         <div class="card battle-status monster-status">
@@ -29,6 +30,7 @@
                      aria-valuenow="@Model.Game.EnemyHealth"
                      aria-valuemin="0"
                      aria-valuemax="@Model.Game.EnemyMaxHealth">
+                    @* The bar starts at the old health and animates to data-target (the new health) with JavaScript. *@
                     <div id="enemyHealthBar"
                          class="progress-bar bg-success"
                          style="width: @(100d * Model.Game.PreviousEnemyHealth / Model.Game.EnemyMaxHealth)%"
@@ -80,6 +82,7 @@
             <div class="card battle-dialogue">
                 <p id="battleMessage" aria-live="polite">@Model.Game.BattleMessage</p>
 
+                @* The dialogue box changes depending on the state of the game. *@
                 @if (Model.Game.GameOver)
                 {
                     <h2 class="h5 @(Model.Game.EnemyHealth <= 0 ? "text-success" : "text-danger")">
@@ -104,6 +107,7 @@
                 }
             </div>
 
+            @* Step 1 of a turn: answer the question. Each button posts its letter (A-D). *@
             @if (!Model.Game.GameOver && !Model.Game.EnemyTurnPending && !Model.Game.EnemyAttackPending && !Model.Game.QuestionAnswered && currentQuestion != null)
             {
                 <div class="card p-3 mb-2">
@@ -126,6 +130,7 @@
                  !Model.Game.EnemyTurnPending &&
                  !Model.Game.EnemyAttackPending && Model.Game.QuestionAnswered)
             {
+                @* Step 2 of a turn: choose a move. Moves that cost more SP than the player has are disabled. *@
                 <form asp-action="Attack" method="post" class="card battle-move-menu">
                     @Html.AntiForgeryToken()
 
@@ -159,6 +164,7 @@
 
 @if (!Model.Game.GameOver)
 {
+    @* Hidden forms that the script below submits automatically during the enemy turn. *@
     <form id="enemyTurnForm" asp-action="EnemyTurn" method="post" class="d-none">
         @Html.AntiForgeryToken()
     </form>
@@ -172,6 +178,7 @@
         const playerBar = document.getElementById("playerHealthBar");
         const enemyBar = document.getElementById("enemyHealthBar");
 
+        // Animates a health bar from its old width to the new width (data-target).
         function animateHealthBar(bar) {
             if (!bar) return Promise.resolve();
 
@@ -191,6 +198,7 @@
         const enemyTurnPending = @Model.Game.EnemyTurnPending.ToString().ToLower();
         const enemyAttackPending = @Model.Game.EnemyAttackPending.ToString().ToLower();
 
+        // Enemy turn: wait for the animation, then post the next step to the server.
         if (enemyAttackPending) {
             window.setTimeout(() => {
                 document.getElementById("resolveEnemyForm")?.requestSubmit();

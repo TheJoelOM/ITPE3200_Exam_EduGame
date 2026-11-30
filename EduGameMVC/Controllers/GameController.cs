@@ -9,6 +9,11 @@ using System.Security.Claims;
 
 namespace EduGameMVC.Controllers
 {
+    /// <summary>
+    /// Runs the turn-based battle. The game state is stored as JSON in the session,
+    /// and every action is a POST followed by a redirect back to Index (Post/Redirect/Get),
+    /// so refreshing the page never repeats an attack.
+    /// </summary>
     public class GameController : Controller
     {
         private readonly BattleService _battleService;
@@ -30,6 +35,9 @@ namespace EduGameMVC.Controllers
             _logger = logger;
         }
 
+        /// <summary>
+        /// Shows the battle screen. Loads (or creates) the game and picks a new question if needed.
+        /// </summary>
         public async Task<IActionResult> Index()
         {
             var game = LoadGame();
@@ -40,6 +48,7 @@ namespace EduGameMVC.Controllers
                 SaveGame(game);
             }
 
+            // No adventure chosen yet: fall back to the shared standard adventure.
             if (game.AdventureId == 0)
             {
                 var standard = await _adventureRepository.GetStandardAsync();
@@ -52,6 +61,7 @@ namespace EduGameMVC.Controllers
                 SaveGame(game);
             }
 
+            // Pick a random question from the adventure's subjects at the start of each turn.
             if (game.CurrentQuestionId == null && !game.GameOver && !game.EnemyTurnPending)
             {
                 var question = await _questionRepository.GetRandomForAdventureAsync(game.AdventureId,
@@ -72,6 +82,7 @@ namespace EduGameMVC.Controllers
                     User.FindFirstValue(ClaimTypes.NameIdentifier), game.AdventureId);
                 return Forbid();
             }
+            // The question no longer belongs to the adventure (e.g. a subject was removed), so pick a new one.
             if (currentQuestion != null && !adventure.AdventureSubjects.Any(link => link.SubjectId == currentQuestion.SubjectId))
             {
                 game.CurrentQuestionId = null;
@@ -94,6 +105,9 @@ namespace EduGameMVC.Controllers
             });
         }
 
+        /// <summary>
+        /// Starts a new battle in one of the user's own adventures.
+        /// </summary>
         [Authorize]
         public async Task<IActionResult> Start(int id)
         {
@@ -107,6 +121,9 @@ namespace EduGameMVC.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        /// <summary>
+        /// Starts a new battle in the shared standard adventure (no login needed).
+        /// </summary>
         [AllowAnonymous]
         public async Task<IActionResult> StartDatasikkerhet()
         {
@@ -119,11 +136,15 @@ namespace EduGameMVC.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        /// <summary>
+        /// Checks the player's answer. A correct answer gives special points (SP) used for stronger moves.
+        /// </summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Answer(string option)
         {
             var game = LoadGame();
+            // Ignore answers that come at the wrong time (e.g. double submit or an old browser tab).
             if (game == null || game.GameOver || game.EnemyTurnPending || game.QuestionAnswered || game.CurrentQuestionId == null)
                 return RedirectToAction(nameof(Index));
 
@@ -141,6 +162,9 @@ namespace EduGameMVC.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        /// <summary>
+        /// Uses the chosen move. Then either the next monster comes, or it is the enemy's turn.
+        /// </summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Attack(string move)
@@ -186,6 +210,10 @@ namespace EduGameMVC.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        /// <summary>
+        /// Step 1 of the enemy turn: only shows "The monster attacks!".
+        /// The view posts this form automatically after the health bar animation.
+        /// </summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult EnemyTurn()
@@ -209,6 +237,10 @@ namespace EduGameMVC.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        /// <summary>
+        /// Step 2 of the enemy turn: the monster deals damage, poison ticks,
+        /// and the game checks for defeat or a new turn.
+        /// </summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ResolveEnemyAttack()
@@ -255,6 +287,9 @@ namespace EduGameMVC.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        /// <summary>
+        /// Starts the same adventure again from level 1.
+        /// </summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult Restart()
@@ -268,6 +303,9 @@ namespace EduGameMVC.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        /// <summary>
+        /// Reads the current game from the session (null if no game is started).
+        /// </summary>
         private GameState? LoadGame()
         {
             var json = HttpContext.Session.GetString(GameSessionKey);
@@ -278,6 +316,9 @@ namespace EduGameMVC.Controllers
             return JsonSerializer.Deserialize<GameState>(json);
         }
 
+        /// <summary>
+        /// Stores the game in the session as JSON.
+        /// </summary>
         private void SaveGame(GameState game)
         {
             HttpContext.Session.SetString(
@@ -285,6 +326,10 @@ namespace EduGameMVC.Controllers
                 JsonSerializer.Serialize(game));
         }
 
+        /// <summary>
+        /// Key used to save the best level. Signed-in users use their user id.
+        /// Guests get a random id in a cookie so their record is also remembered.
+        /// </summary>
         private string GetRecordPlayerKey()
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);

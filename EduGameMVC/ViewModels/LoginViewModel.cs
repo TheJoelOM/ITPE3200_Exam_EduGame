@@ -2,6 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace EduGameMVC.ViewModels;
 
+/// <summary>
+/// Form data for the login page.
+/// </summary>
 public class LoginViewModel
 {
     [Required, EmailAddress]

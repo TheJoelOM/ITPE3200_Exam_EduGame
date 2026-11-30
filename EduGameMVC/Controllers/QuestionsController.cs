@@ -8,6 +8,9 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace EduGameMVC.Controllers;
 
+/// <summary>
+/// CRUD and search for multiple-choice questions. Only signed-in users can use it.
+/// </summary>
 [Authorize]
 public class QuestionsController : Controller
 {
@@ -22,6 +25,9 @@ public class QuestionsController : Controller
         _logger = logger;
     }
 
+    /// <summary>
+    /// Lists questions with search on text, subject and difficulty (all filters are optional).
+    /// </summary>
     public async Task<IActionResult> Index(string? searchText, int? subjectId, string? difficulty)
     {
         var ownerId = CurrentUserId;
@@ -38,6 +44,9 @@ public class QuestionsController : Controller
         });
     }
 
+    /// <summary>
+    /// Shows one question. Returns NotFound if it does not exist or belongs to another user.
+    /// </summary>
     public async Task<IActionResult> Details(int id)
     {
         var question = await _questions.GetByIdAsync(id);
@@ -45,6 +54,9 @@ public class QuestionsController : Controller
         return View(ToViewModel(question));
     }
 
+    /// <summary>
+    /// Shows the form for creating a question.
+    /// </summary>
     public async Task<IActionResult> Create()
     {
         var model = new QuestionViewModel();
@@ -52,9 +64,13 @@ public class QuestionsController : Controller
         return View(model);
     }
 
+    /// <summary>
+    /// Validates and saves a new question in one of the user's subjects.
+    /// </summary>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(QuestionViewModel model)
     {
+        // Server-side check: the user must be allowed to add questions to the chosen subject.
         var subject = await _subjects.GetByIdAsync(model.SubjectId);
         if (subject == null || !CanManage(subject)) ModelState.AddModelError(nameof(model.SubjectId), "Choose a subject you can add questions to.");
         if (!ModelState.IsValid)
@@ -75,6 +91,9 @@ public class QuestionsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>
+    /// Shows the edit form for a question the user owns.
+    /// </summary>
     public async Task<IActionResult> Edit(int id)
     {
         var question = await _questions.GetByIdAsync(id);
@@ -84,6 +103,9 @@ public class QuestionsController : Controller
         return View(model);
     }
 
+    /// <summary>
+    /// Validates and saves changes to a question.
+    /// </summary>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, QuestionViewModel model)
     {
@@ -110,6 +132,9 @@ public class QuestionsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>
+    /// Shows the delete confirmation page.
+    /// </summary>
     public async Task<IActionResult> Delete(int id)
     {
         var question = await _questions.GetByIdAsync(id);
@@ -117,6 +142,9 @@ public class QuestionsController : Controller
         return View(ToViewModel(question));
     }
 
+    /// <summary>
+    /// Deletes the question after the user has confirmed.
+    /// </summary>
     [HttpPost, ActionName("Delete"), ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
@@ -140,6 +168,9 @@ public class QuestionsController : Controller
         ? User.IsInRole("Admin")
         : subject.OwnerId == CurrentUserId;
 
+    /// <summary>
+    /// Fills the subject dropdown in the form.
+    /// </summary>
     private async Task PopulateSubjects(QuestionViewModel model)
     {
         var subjects = (await _subjects.GetAccessibleAsync(CurrentUserId))
@@ -150,6 +181,9 @@ public class QuestionsController : Controller
     private static IReadOnlyList<SelectListItem> SubjectOptions(IEnumerable<Subject> subjects, int? selectedId) =>
         subjects.Select(s => new SelectListItem(s.IsShared ? $"{s.Name} (Shared)" : s.Name, s.Id.ToString(), s.Id == selectedId)).ToList();
 
+    /// <summary>
+    /// Converts a Question entity to the view model used by the views.
+    /// </summary>
     private static QuestionViewModel ToViewModel(Question question) => new()
     {
         Id = question.Id, QuestionText = question.QuestionText,
@@ -159,6 +193,9 @@ public class QuestionsController : Controller
         SubjectId = question.SubjectId, SubjectName = question.Subject.Name
     };
 
+    /// <summary>
+    /// Converts the submitted form back to a Question entity (text is trimmed).
+    /// </summary>
     private static Question ToEntity(QuestionViewModel model, Subject subject) => new()
     {
         Id = model.Id, QuestionText = model.QuestionText.Trim(),

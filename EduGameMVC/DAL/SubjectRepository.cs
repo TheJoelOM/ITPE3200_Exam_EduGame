@@ -3,6 +3,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EduGameMVC.DAL;
 
+/// <summary>
+/// Reads and writes subjects with Entity Framework (async).
+/// </summary>
 public class SubjectRepository : ISubjectRepository
 {
     private readonly ApplicationDbContext _context;
@@ -14,7 +17,9 @@ public class SubjectRepository : ISubjectRepository
         _logger = logger;
     }
 
-    // Shared subjects plus the subjects the user owns.
+    /// <summary>
+    /// Shared subjects plus the subjects the user owns. Questions are included so the list can show a count.
+    /// </summary>
     public async Task<List<Subject>> GetAccessibleAsync(string ownerId)
     {
         try
@@ -32,6 +37,9 @@ public class SubjectRepository : ISubjectRepository
         }
     }
 
+    /// <summary>
+    /// Gets one subject with its questions and adventure links.
+    /// </summary>
     public async Task<Subject?> GetByIdAsync(int id)
     {
         try
@@ -48,6 +56,9 @@ public class SubjectRepository : ISubjectRepository
         }
     }
 
+    /// <summary>
+    /// Saves a new subject. Returns false if saving failed.
+    /// </summary>
     public async Task<bool> AddAsync(Subject subject)
     {
         try
@@ -63,6 +74,9 @@ public class SubjectRepository : ISubjectRepository
         }
     }
 
+    /// <summary>
+    /// Updates a subject. Returns false if saving failed.
+    /// </summary>
     public async Task<bool> UpdateAsync(Subject subject)
     {
         try
@@ -78,7 +92,9 @@ public class SubjectRepository : ISubjectRepository
         }
     }
 
-    // Domain rule: a subject that still has questions or is used by an adventure cannot be deleted.
+    /// <summary>
+    /// Domain rule: a subject that still has questions or is used by an adventure cannot be deleted.
+    /// </summary>
     public async Task<SubjectDeleteResult> DeleteAsync(int id)
     {
         try

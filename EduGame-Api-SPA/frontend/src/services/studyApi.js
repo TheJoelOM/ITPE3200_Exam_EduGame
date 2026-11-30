@@ -1,3 +1,5 @@
+// Client-side API service for subjects and adventures (they use the same kind of endpoints).
+
 import api from "./api";
 
 // resource is either "subjects" or "adventures".

@@ -14,6 +14,7 @@
         <h2 class="h5">@adventure.Name @if (adventure.IsShared) { <span class="badge text-bg-info">Shared</span> }</h2>
         <p>@(adventure.SubjectNames.Count == 0 ? "No subjects selected" : string.Join(", ", adventure.SubjectNames))</p>
         <a asp-controller="Game" asp-action="Start" asp-route-id="@adventure.Id" class="btn btn-primary">Play</a>
+        @* Edit/Delete are only shown to users who are allowed to change the adventure. The controller checks this again. *@
         @if ((!adventure.IsShared || User.IsInRole("Admin")) && adventure.Name != "Datasikkerhet")
         {
             <a asp-action="Edit" asp-route-id="@adventure.Id" class="btn btn-outline-secondary">Edit</a>

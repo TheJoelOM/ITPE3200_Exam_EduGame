@@ -7,6 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EduGameAPI.Controllers;
 
+/// <summary>
+/// REST API for questions (/api/questions). Anyone can search; creating and changing needs a login.
+/// </summary>
 [ApiController]
 [Route("api/questions")]
 public class QuestionsController : ControllerBase
@@ -22,6 +25,9 @@ public class QuestionsController : ControllerBase
 
     private string? OwnerId => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
+    /// <summary>
+    /// GET /api/questions?text=&subject=&difficulty= - search with optional filters.
+    /// </summary>
     [HttpGet]
     public async Task<ActionResult<List<QuestionListItemDto>>> GetAll(
         string? text, string? subject, string? difficulty)
@@ -30,6 +36,9 @@ public class QuestionsController : ControllerBase
         return Ok(rows.Select(ToListItem).ToList());
     }
 
+    /// <summary>
+    /// GET /api/questions/{id} - the full question (with the answer) for the edit form. Only for the owner.
+    /// </summary>
     [Authorize]
     [HttpGet("{id:int}")]
     public async Task<ActionResult<CreateQuestionRequest>> Get(int id)
@@ -47,6 +56,9 @@ public class QuestionsController : ControllerBase
             question.Subject, question.Difficulty);
     }
 
+    /// <summary>
+    /// POST /api/questions - creates a question owned by the signed-in user.
+    /// </summary>
     [Authorize]
     [HttpPost]
     public async Task<ActionResult<QuestionListItemDto>> Create(CreateQuestionRequest request)
@@ -61,6 +73,9 @@ public class QuestionsController : ControllerBase
         return CreatedAtAction(nameof(Get), new { id = question.Id }, ToListItem(question));
     }
 
+    /// <summary>
+    /// PUT /api/questions/{id} - updates a question the user owns.
+    /// </summary>
     [Authorize]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, CreateQuestionRequest request)
@@ -78,6 +93,9 @@ public class QuestionsController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>
+    /// DELETE /api/questions/{id} - deletes a question the user owns.
+    /// </summary>
     [Authorize]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
@@ -93,16 +111,25 @@ public class QuestionsController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>
+    /// Returns the question only if it belongs to the signed-in user, otherwise null.
+    /// </summary>
     private async Task<Question?> FindOwnedQuestion(int id)
     {
         var question = await _questions.GetByIdAsync(id);
         return OwnerId is not null && question?.OwnerId == OwnerId ? question : null;
     }
 
+    /// <summary>
+    /// CanEdit tells the React app whether to show the Edit and Delete buttons.
+    /// </summary>
     private QuestionListItemDto ToListItem(Question question) =>
         new(question.Id, question.QuestionText, question.Subject, question.Difficulty,
             OwnerId is not null && question.OwnerId == OwnerId);
 
+    /// <summary>
+    /// Copies the values from the request DTO onto the entity.
+    /// </summary>
     private static void Apply(Question question, CreateQuestionRequest request)
     {
         question.QuestionText = request.QuestionText.Trim();

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { loadStudy } from "../services/studyApi";
 import "./MainMenu.css";
 
+// Start page: play the standard game, choose a saved adventure or create a new one.
 export default function MainMenu({ signedIn, starting, onPlay, onCreate, onSignIn }) {
   const [showAdventures, setShowAdventures] = useState(false);
   const [adventures, setAdventures] = useState(null);
@@ -16,6 +17,7 @@ export default function MainMenu({ signedIn, starting, onPlay, onCreate, onSignI
       .catch(() => setLoadError("Could not load your adventures. Check that you are signed in and the API is running."));
   }, [showAdventures, signedIn]);
 
+  // Shows the saved adventures, or sends the user to sign in first.
   function openAdventures() {
     if (signedIn) setShowAdventures(true);
     else onSignIn();

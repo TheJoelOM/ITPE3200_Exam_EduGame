@@ -4,6 +4,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EduGameMVC.Controllers;
 
+/// <summary>
+/// Handles user registration, sign-in and sign-out with ASP.NET Core Identity.
+/// </summary>
 public class AccountController : Controller
 {
     private readonly UserManager<IdentityUser> _userManager;
@@ -20,9 +23,15 @@ public class AccountController : Controller
         _logger = logger;
     }
 
+    /// <summary>
+    /// Shows the registration form.
+    /// </summary>
     [HttpGet]
     public IActionResult Register() => View(new RegisterViewModel());
 
+    /// <summary>
+    /// Creates a new user account and signs the user in if it succeeds.
+    /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(RegisterViewModel model)
@@ -52,9 +61,15 @@ public class AccountController : Controller
         }
     }
 
+    /// <summary>
+    /// Shows the login form. returnUrl is the page the user tried to open before logging in.
+    /// </summary>
     [HttpGet]
     public IActionResult Login(string? returnUrl = null) => View(new LoginViewModel { ReturnUrl = returnUrl });
 
+    /// <summary>
+    /// Checks the email and password. The account is locked after too many failed attempts.
+    /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginViewModel model)
@@ -67,6 +82,7 @@ public class AccountController : Controller
             if (result.Succeeded)
             {
                 _logger.LogInformation("A user signed in successfully.");
+                // Only redirect to local URLs, to prevent open redirect attacks.
                 return Url.IsLocalUrl(model.ReturnUrl)
                     ? Redirect(model.ReturnUrl!)
                     : RedirectToAction("Index", "Home");
@@ -87,6 +103,9 @@ public class AccountController : Controller
         }
     }
 
+    /// <summary>
+    /// Signs the user out and returns to the home page.
+    /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()

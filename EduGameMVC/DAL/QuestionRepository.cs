@@ -3,6 +3,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EduGameMVC.DAL;
 
+/// <summary>
+/// Reads and writes questions with Entity Framework (async).
+/// Read errors are logged and re-thrown. Write errors are logged and return false.
+/// </summary>
 public class QuestionRepository : IQuestionRepository
 {
     private readonly ApplicationDbContext _context;
@@ -14,7 +18,9 @@ public class QuestionRepository : IQuestionRepository
         _logger = logger;
     }
 
-    // Search with up to three optional filters: question text, subject and difficulty.
+    /// <summary>
+    /// Search with up to three optional filters: question text, subject and difficulty.
+    /// </summary>
     public async Task<List<Question>> SearchAsync(string ownerId, bool isAdmin, string? searchText, int? subjectId, string? difficulty)
     {
         try
@@ -48,6 +54,9 @@ public class QuestionRepository : IQuestionRepository
         }
     }
 
+    /// <summary>
+    /// Gets one question with its subject, or null if it does not exist.
+    /// </summary>
     public async Task<Question?> GetByIdAsync(int id)
     {
         try
@@ -61,7 +70,10 @@ public class QuestionRepository : IQuestionRepository
         }
     }
 
-    // Picks a random question from the subjects that belong to the adventure.
+    /// <summary>
+    /// Picks a random question from the subjects in the adventure.
+    /// Shared adventures use shared subjects, private adventures use the owner's subjects.
+    /// </summary>
     public async Task<Question?> GetRandomForAdventureAsync(int adventureId, string? ownerId)
     {
         try
@@ -91,6 +103,9 @@ public class QuestionRepository : IQuestionRepository
         }
     }
 
+    /// <summary>
+    /// Saves a new question. Returns false if saving failed.
+    /// </summary>
     public async Task<bool> AddAsync(Question question)
     {
         try
@@ -106,6 +121,9 @@ public class QuestionRepository : IQuestionRepository
         }
     }
 
+    /// <summary>
+    /// Updates an existing question. Returns false if it was not found or saving failed.
+    /// </summary>
     public async Task<bool> UpdateAsync(Question question)
     {
         try
@@ -134,6 +152,9 @@ public class QuestionRepository : IQuestionRepository
         }
     }
 
+    /// <summary>
+    /// Deletes a question. Returns false if it was not found or deleting failed.
+    /// </summary>
     public async Task<bool> DeleteAsync(int id)
     {
         try

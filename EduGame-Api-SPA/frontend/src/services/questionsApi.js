@@ -1,3 +1,6 @@
+// Client-side API service for login/register and questions.
+// The pages call these functions instead of using axios directly.
+
 import api from "./api";
 
 export async function register(email, password) {

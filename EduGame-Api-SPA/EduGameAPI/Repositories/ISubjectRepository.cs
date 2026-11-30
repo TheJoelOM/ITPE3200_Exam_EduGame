@@ -2,6 +2,9 @@ using EduGameAPI.Models;
 
 namespace EduGameAPI.Repositories;
 
+/// <summary>
+/// Data access for subjects. All methods only return the owner's subjects.
+/// </summary>
 public interface ISubjectRepository
 {
     Task<List<Subject>> GetAllForOwnerAsync(string ownerId);

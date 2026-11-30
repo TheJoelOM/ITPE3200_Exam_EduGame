@@ -2,6 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace EduGameMVC.Models;
 
+/// <summary>
+/// A group of questions. Can be private (has an owner) or shared (used by the standard adventure).
+/// </summary>
 public class Subject
 {
     public int Id { get; set; }

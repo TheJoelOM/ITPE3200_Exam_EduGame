@@ -1,5 +1,8 @@
 namespace EduGameAPI.Models;
 
+/// <summary>
+/// A subject owned by one user. Used to group questions in adventures.
+/// </summary>
 public class Subject
 {
     public int Id { get; set; }

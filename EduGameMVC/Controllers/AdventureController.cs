@@ -8,6 +8,10 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace EduGameMVC.Controllers;
 
+/// <summary>
+/// CRUD for adventures. An adventure is a playable set of subjects (many-to-many).
+/// The questions in the selected subjects are used in the battle.
+/// </summary>
 [Authorize]
 public class AdventureController : Controller
 {
@@ -22,14 +26,23 @@ public class AdventureController : Controller
         _logger = logger;
     }
 
+    /// <summary>
+    /// Lists the shared adventures and the user's own adventures.
+    /// </summary>
     public async Task<IActionResult> Index()
     {
         var rows = await _adventures.GetAccessibleAsync(UserId);
         return View(rows.Select(ToListItem));
     }
 
+    /// <summary>
+    /// Same list as Index, but only the user's own (custom) adventures.
+    /// </summary>
     public async Task<IActionResult> Custom() => View("Index", (await _adventures.GetAccessibleAsync(UserId)).Where(a => !a.IsShared).Select(ToListItem));
 
+    /// <summary>
+    /// Starts the shared standard adventure. Also available without logging in.
+    /// </summary>
     [AllowAnonymous]
     public async Task<IActionResult> Datasikkerhet()
     {
@@ -38,6 +51,9 @@ public class AdventureController : Controller
         return RedirectToAction(nameof(GameController.StartDatasikkerhet), "Game");
     }
 
+    /// <summary>
+    /// Shows the form for creating an adventure.
+    /// </summary>
     public async Task<IActionResult> Create()
     {
         var model = new AdventureViewModel();
@@ -45,6 +61,9 @@ public class AdventureController : Controller
         return View(model);
     }
 
+    /// <summary>
+    /// Saves a new adventure with the selected subjects.
+    /// </summary>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(AdventureViewModel model)
     {
@@ -76,6 +95,9 @@ public class AdventureController : Controller
         }
     }
 
+    /// <summary>
+    /// Shows the edit form with the current subjects already checked.
+    /// </summary>
     public async Task<IActionResult> Edit(int id)
     {
         var adventure = await _adventures.GetAccessibleByIdAsync(id, UserId);
@@ -85,6 +107,9 @@ public class AdventureController : Controller
         return View(model);
     }
 
+    /// <summary>
+    /// Saves a new name and subject list for the adventure.
+    /// </summary>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, AdventureViewModel model)
     {
@@ -118,6 +143,9 @@ public class AdventureController : Controller
         }
     }
 
+    /// <summary>
+    /// Shows the delete confirmation page.
+    /// </summary>
     public async Task<IActionResult> Delete(int id)
     {
         var adventure = await _adventures.GetAccessibleByIdAsync(id, UserId);
@@ -125,6 +153,9 @@ public class AdventureController : Controller
         return View(ToListItem(adventure));
     }
 
+    /// <summary>
+    /// Deletes the adventure. The links to its subjects are removed by cascade delete.
+    /// </summary>
     [HttpPost, ActionName("Delete"), ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
@@ -152,22 +183,35 @@ public class AdventureController : Controller
     }
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+    /// <summary>
+    /// Users manage their own adventures. Only the admin manages shared ones (except the standard one).
+    /// </summary>
     private bool CanManage(Adventure adventure) => adventure.IsShared
         ? User.IsInRole("Admin") && adventure.Name != "Datasikkerhet"
         : adventure.OwnerId == UserId;
 
+    /// <summary>
+    /// Fills the subject checkboxes in the form.
+    /// </summary>
     private async Task PopulateSubjects(AdventureViewModel model)
     {
         var subjects = await GetSubjectsAvailableForAdventureAsync();
         model.SubjectOptions = subjects.Select(s => new SelectListItem(s.IsShared ? $"{s.Name} (Shared)" : s.Name, s.Id.ToString(), model.SelectedSubjectIds.Contains(s.Id))).ToList();
     }
 
+    /// <summary>
+    /// Domain rule: an adventure needs at least one subject, and every chosen
+    /// subject must be one the user is allowed to use (checked on the server).
+    /// </summary>
     private void ValidateSubjectSelection(AdventureViewModel model, List<Subject> accessible)
     {
         if (model.SelectedSubjectIds.Count == 0) ModelState.AddModelError(nameof(model.SelectedSubjectIds), "Choose at least one subject for the adventure.");
         if (model.SelectedSubjectIds.Except(accessible.Select(s => s.Id)).Any()) ModelState.AddModelError(nameof(model.SelectedSubjectIds), "One or more selected subjects are not available to you.");
     }
 
+    /// <summary>
+    /// Subjects the user may put in an adventure.
+    /// </summary>
     private async Task<List<Subject>> GetSubjectsAvailableForAdventureAsync()
     {
         var subjects = await _subjects.GetAccessibleAsync(UserId);
@@ -176,6 +220,9 @@ public class AdventureController : Controller
         return subjects.Where(subject => User.IsInRole("Admin") || !subject.IsShared).ToList();
     }
 
+    /// <summary>
+    /// Converts an adventure to the list view model shown on the cards.
+    /// </summary>
     private static AdventureListItemViewModel ToListItem(Adventure a) => new()
     {
         Id = a.Id, Name = a.Name, IsShared = a.IsShared,
