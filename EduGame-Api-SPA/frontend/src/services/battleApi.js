@@ -1,38 +1,35 @@
 import api from "./api";
-function battlePost(path, data, token) {
-  const config = token
-    ? { headers: { Authorization: `Bearer ${token}` } }
-    : {};
 
-  return api.post(path, data, config);
+function adventureQuery(adventureId) {
+  return adventureId == null ? "" : `?adventureId=${encodeURIComponent(adventureId)}`;
 }
 
-export async function startBattle(token, adventureId) {
-  const query = adventureId == null ? "" : `?adventureId=${encodeURIComponent(adventureId)}`;
-  const response = await battlePost(`/battle/start${query}`, undefined, token);
-  return response.data;
-}
-export async function submitAnswer(option, token) {
-  const response = await battlePost("/battle/answer", { option }, token)
+export async function startBattle(adventureId) {
+  const response = await api.post(`/battle/start${adventureQuery(adventureId)}`);
   return response.data;
 }
 
-export async function playMove(move, token) {
-  let response = await battlePost("/battle/attack", { move }, token);
+export async function submitAnswer(option) {
+  const response = await api.post("/battle/answer", { option });
+  return response.data;
+}
+
+// One move = the player's attack, then the monster's turn, then the monster's attack.
+export async function playMove(move) {
+  let response = await api.post("/battle/attack", { move });
 
   if (response.data.enemyTurnPending) {
-    response = await battlePost("/battle/enemy-turn", undefined, token);
+    response = await api.post("/battle/enemy-turn");
   }
 
   if (response.data.enemyAttackPending) {
-    response = await battlePost("/battle/resolve-enemy-attack", undefined, token);
+    response = await api.post("/battle/resolve-enemy-attack");
   }
 
   return response.data;
 }
 
-export async function restartBattle(token, adventureId) {
-  const query = adventureId == null ? "" : `?adventureId=${encodeURIComponent(adventureId)}`;
-  const response = await battlePost(`/battle/restart${query}`, undefined, token);
+export async function restartBattle(adventureId) {
+  const response = await api.post(`/battle/restart${adventureQuery(adventureId)}`);
   return response.data;
 }

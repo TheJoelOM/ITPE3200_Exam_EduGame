@@ -1,6 +1,6 @@
 using System.Text.Json;
 using EduGameMVC.Models;
-using EduGameMVC.Repositories;
+using EduGameMVC.DAL;
 using EduGameMVC.Services;
 using EduGameMVC.ViewModels;
 using Microsoft.AspNetCore.Mvc;

@@ -44,7 +44,7 @@ public class AccountController : Controller
             foreach (var error in result.Errors) ModelState.AddModelError(string.Empty, error.Description);
             return View(model);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             _logger.LogError(exception, "Account registration failed unexpectedly.");
             ModelState.AddModelError(string.Empty, "Registration could not be completed. Please try again.");
@@ -79,7 +79,7 @@ public class AccountController : Controller
             ModelState.AddModelError(string.Empty, "Invalid login attempt.");
             return View(model);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             _logger.LogError(exception, "Sign-in failed unexpectedly.");
             ModelState.AddModelError(string.Empty, "Sign-in could not be completed. Please try again.");

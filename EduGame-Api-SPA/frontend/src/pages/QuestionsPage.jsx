@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   createQuestion,
   deleteQuestion,
@@ -14,88 +14,78 @@ import "./StudyPages.css";
 const options = ["A", "B", "C", "D"];
 const difficulties = ["Easy", "Medium", "Hard"];
 
+// Shows the first validation message from the API if there is one.
 function getErrorMessage(error, fallback) {
   const data = error.response?.data;
-  const validationMessage = Object.values(data?.errors ?? {}).flat()[0];
-
-  return validationMessage ?? data?.message ?? fallback;
+  if (data?.errors) {
+    const messages = Object.values(data.errors).flat();
+    if (messages.length > 0) return messages[0];
+  }
+  return data?.message ?? fallback;
 }
 
-export default function QuestionsPage({ token, setToken, subjectVersion, openSubjects }) {
-  const editor = useRef(null);
+export default function QuestionsPage({ signedIn, onSignIn, onSignOut, openSubjects }) {
   const [questions, setQuestions] = useState(null);
-  const [subjects, setSubjects] = useState(null);
+  const [subjectNames, setSubjectNames] = useState(null);
+  const [subjectsFailed, setSubjectsFailed] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(null);
   const [filters, setFilters] = useState({});
-  const [listVersion, setListVersion] = useState(0);
+  const [reloadCount, setReloadCount] = useState(0);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
-  const savedSubjects = subjects?.token === token && subjects.version === subjectVersion
-    ? subjects
-    : null;
-  const subjectNames = savedSubjects?.names ?? [];
-  const legacySubject = editing?.subject && !subjectNames.includes(editing.subject)
-    ? editing.subject
-    : null;
-
+  // Load the question list. Runs again when the filters change or after a save/delete.
   useEffect(() => {
-    let active = true;
-
-    getQuestions(token, filters)
-      .then(rows => {
-        if (active) setQuestions(rows);
-      })
+    getQuestions(filters)
+      .then(rows => setQuestions(rows))
       .catch(() => {
-        if (active) {
-          setQuestions([]);
-          setError("Could not load questions. Check that the API is running.");
-        }
+        setQuestions([]);
+        setError("Could not load questions. Check that the API is running.");
       });
+  }, [filters, reloadCount, signedIn]);
 
-    return () => { active = false; };
-  }, [token, filters, listVersion]);
-
+  // Load the user's subjects for the subject dropdown.
   useEffect(() => {
-    if (!token) return;
-    let active = true;
+    if (!signedIn) return;
 
-    loadStudy("subjects", token)
-      .then(rows => {
-        if (active) {
-          const names = [...new Set(rows.map(subject => subject.name))];
-          setSubjects({ token, version: subjectVersion, names });
-        }
-      })
-      .catch(() => {
-        if (active) setSubjects({ token, version: subjectVersion, error: true });
-      });
+    loadStudy("subjects")
+      .then(rows => setSubjectNames(rows.map(subject => subject.name)))
+      .catch(() => setSubjectsFailed(true));
+  }, [signedIn]);
 
-    return () => { active = false; };
-  }, [token, subjectVersion]);
-
-  async function handleAccount(event) {
-    event.preventDefault();
-    const { email, password } = Object.fromEntries(new FormData(event.currentTarget));
-    const registering = event.nativeEvent.submitter?.value === "register";
-
-    setBusy(true);
+  function clearNotices() {
     setError("");
     setMessage("");
+  }
+
+  async function handleLogin(event) {
+    event.preventDefault();
+    setBusy(true);
+    clearNotices();
 
     try {
-      if (registering) {
-        await register(email, password);
-        setMessage("Account created. Click Sign in with the same email and password.");
-      } else {
-        setToken(await login(email, password));
-        setMessage("Signed in.");
-      }
+      const token = await login(email, password);
+      onSignIn(token);
+      setMessage("Signed in.");
     } catch (err) {
-      setError(getErrorMessage(err, registering
-        ? "Could not register. Check the email and password."
-        : "Could not sign in. Check your email and password."));
+      setError(getErrorMessage(err, "Could not sign in. Check your email and password."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRegister() {
+    setBusy(true);
+    clearNotices();
+
+    try {
+      await register(email, password);
+      setMessage("Account created. Click Sign in with the same email and password.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Could not register. Check the email and password."));
     } finally {
       setBusy(false);
     }
@@ -105,24 +95,21 @@ export default function QuestionsPage({ token, setToken, subjectVersion, openSub
     event.preventDefault();
     const form = event.currentTarget;
     const question = Object.fromEntries(new FormData(form));
-    if (!savedSubjects || savedSubjects.error ||
-        !(subjectNames.includes(question.subject) || question.subject === legacySubject)) return;
 
     setBusy(true);
-    setError("");
-    setMessage("");
+    clearNotices();
 
     try {
       if (editing) {
-        await updateQuestion(editing.id, question, token);
+        await updateQuestion(editing.id, question);
       } else {
-        await createQuestion(question, token);
+        await createQuestion(question);
       }
 
       form.reset();
       setEditing(null);
       setMessage("Question saved.");
-      setListVersion(version => version + 1);
+      setReloadCount(reloadCount + 1);
     } catch (err) {
       setError(getErrorMessage(err, "Could not save the question."));
     } finally {
@@ -132,13 +119,12 @@ export default function QuestionsPage({ token, setToken, subjectVersion, openSub
 
   async function editQuestion(id) {
     setBusy(true);
-    setError("");
-    setMessage("");
+    clearNotices();
 
     try {
-      const question = await getQuestion(id, token);
+      const question = await getQuestion(id);
       setEditing({ id, ...question });
-      editor.current?.focus();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       setError(getErrorMessage(err, "Could not open the question."));
     } finally {
@@ -150,14 +136,13 @@ export default function QuestionsPage({ token, setToken, subjectVersion, openSub
     if (!window.confirm("Delete this question?")) return;
 
     setBusy(true);
-    setError("");
-    setMessage("");
+    clearNotices();
 
     try {
-      await deleteQuestion(id, token);
+      await deleteQuestion(id);
       if (editing?.id === id) setEditing(null);
       setMessage("Question deleted.");
-      setListVersion(version => version + 1);
+      setReloadCount(reloadCount + 1);
     } catch (err) {
       setError(getErrorMessage(err, "Could not delete the question."));
     } finally {
@@ -166,32 +151,42 @@ export default function QuestionsPage({ token, setToken, subjectVersion, openSub
   }
 
   function signOut() {
-    setToken("");
+    onSignOut();
     setEditing(null);
-    setSubjects(null);
-    setError("");
+    setSubjectNames(null);
+    clearNotices();
     setMessage("Signed out.");
   }
 
-  const canChooseSubject = Boolean(savedSubjects && !savedSubjects.error &&
-    (subjectNames.length > 0 || legacySubject));
+  function applyFilters(event) {
+    event.preventDefault();
+    setError("");
+    setFilters(Object.fromEntries(new FormData(event.currentTarget)));
+  }
+
+  const subjects = subjectNames ?? [];
+  // If the question's subject was renamed or deleted, still show it so the question can be saved.
+  const editingSubjectMissing = editing !== null && !subjects.includes(editing.subject);
+  const canChooseSubject = subjects.length > 0 || editingSubjectMissing;
 
   return (
     <main className="study-page">
       <header className="study-header">
         <h1>Questions</h1>
-        {token && <button type="button" disabled={busy} onClick={signOut}>Sign out</button>}
+        {signedIn && <button type="button" disabled={busy} onClick={signOut}>Sign out</button>}
       </header>
       {error && <p className="study-notice study-error" role="alert">{error}</p>}
       {message && <p className="study-notice" role="status">{message}</p>}
 
       <div className="study-layout">
         <section className="study-panel" aria-labelledby="question-editor">
-          <h2 id="question-editor" ref={editor} tabIndex={-1}>
-            {token ? (editing ? "Edit question" : "Create a question") : "Sign in or register"}
+          <h2 id="question-editor">
+            {!signedIn ? "Sign in or register" : editing ? "Edit question" : "Create a question"}
           </h2>
-          {token ? (
-            <form className="study-form" key={editing?.id ?? "new"} onSubmit={saveQuestion}>
+
+          {signedIn ? (
+            // The key makes React rebuild the form when we switch to another question.
+            <form className="study-form" key={editing ? editing.id : "new"} onSubmit={saveQuestion}>
               <label className="study-field">
                 Question
                 <textarea name="questionText" defaultValue={editing?.questionText ?? ""} required maxLength={250} rows={3} />
@@ -221,40 +216,42 @@ export default function QuestionsPage({ token, setToken, subjectVersion, openSub
               </div>
               <label className="study-field">
                 Subject
-                <select
-                  key={`${subjectVersion}-${Boolean(savedSubjects)}`}
-                  name="subject"
-                  required
-                  defaultValue={editing?.subject ?? ""}
-                  disabled={busy || !canChooseSubject}
-                >
+                <select name="subject" required defaultValue={editing?.subject ?? ""} disabled={busy || !canChooseSubject}>
                   <option value="" disabled>Choose a subject</option>
-                  {legacySubject && <option value={legacySubject}>{legacySubject} (current)</option>}
-                  {subjectNames.map(name => <option key={name} value={name}>{name}</option>)}
+                  {editingSubjectMissing && <option value={editing.subject}>{editing.subject} (current)</option>}
+                  {subjects.map(name => <option key={name} value={name}>{name}</option>)}
                 </select>
               </label>
-              {!savedSubjects && <p className="study-help" role="status">Loading subjects…</p>}
-              {savedSubjects?.error && (
+
+              {subjectNames === null && !subjectsFailed && <p className="study-help" role="status">Loading subjects…</p>}
+              {subjectsFailed && (
                 <p className="study-help" role="alert">Could not load your subjects. Check the API connection or sign in again.</p>
               )}
-              {savedSubjects?.names?.length === 0 && (
+              {subjectNames !== null && subjectNames.length === 0 && (
                 <p className="study-help">Create a subject before adding a new question.</p>
               )}
+
               <div className="study-actions">
                 <button className="study-primary" type="submit" disabled={busy || !canChooseSubject}>Save question</button>
                 {editing && <button type="button" disabled={busy} onClick={() => setEditing(null)}>Cancel</button>}
-                {savedSubjects?.names?.length === 0 && (
+                {subjectNames !== null && subjectNames.length === 0 && (
                   <button type="button" disabled={busy} onClick={openSubjects}>Manage subjects</button>
                 )}
               </div>
             </form>
           ) : (
-            <form className="study-form" onSubmit={handleAccount}>
-              <label className="study-field">Email <input name="email" type="email" autoComplete="email" required /></label>
-              <label className="study-field">Password <input name="password" type="password" required /></label>
+            <form className="study-form" onSubmit={handleLogin}>
+              <label className="study-field">
+                Email
+                <input type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} />
+              </label>
+              <label className="study-field">
+                Password
+                <input type="password" required value={password} onChange={event => setPassword(event.target.value)} />
+              </label>
               <div className="study-actions">
-                <button className="study-primary" type="submit" value="login" disabled={busy}>Sign in</button>
-                <button type="submit" value="register" disabled={busy}>Register</button>
+                <button className="study-primary" type="submit" disabled={busy}>Sign in</button>
+                <button type="button" disabled={busy || !email || !password} onClick={handleRegister}>Register</button>
               </div>
             </form>
           )}
@@ -262,11 +259,7 @@ export default function QuestionsPage({ token, setToken, subjectVersion, openSub
 
         <section className="study-panel" aria-labelledby="question-list">
           <h2 id="question-list">Question list</h2>
-          <form className="study-form study-filters" onSubmit={event => {
-            event.preventDefault();
-            setError("");
-            setFilters(Object.fromEntries(new FormData(event.currentTarget)));
-          }} onReset={() => setFilters({})}>
+          <form className="study-form study-filters" onSubmit={applyFilters} onReset={() => setFilters({})}>
             <label className="study-field">Search <input name="text" /></label>
             <div className="study-fields">
               <label className="study-field">Subject <input name="subject" /></label>
@@ -283,9 +276,12 @@ export default function QuestionsPage({ token, setToken, subjectVersion, openSub
               <button type="reset" disabled={busy}>Clear</button>
             </div>
           </form>
-          {!questions && <p className="study-help" role="status">Loading questions…</p>}
-          {questions?.length === 0 && !error && <p className="study-help">No questions match these filters.</p>}
-          {questions?.length > 0 && (
+
+          {questions === null && <p className="study-help" role="status">Loading questions…</p>}
+          {questions !== null && questions.length === 0 && !error && (
+            <p className="study-help">No questions match these filters.</p>
+          )}
+          {questions !== null && questions.length > 0 && (
             <ul className="study-list">
               {questions.map(question => (
                 <li key={question.id}>
@@ -296,7 +292,7 @@ export default function QuestionsPage({ token, setToken, subjectVersion, openSub
                       <span>{question.difficulty}</span>
                     </div>
                   </div>
-                  {token && question.canEdit && (
+                  {signedIn && question.canEdit && (
                     <div className="study-actions">
                       <button type="button" disabled={busy} onClick={() => editQuestion(question.id)}>Edit</button>
                       <button className="study-danger" type="button" disabled={busy} onClick={() => removeQuestion(question.id)}>Delete</button>

@@ -2,7 +2,12 @@ using EduGameMVC.Models;
 
 namespace EduGameMVC.Services
 {
-    public readonly record struct AnswerOutcome(bool IsCorrect, int Reward);
+    // Result of answering a question: was it correct, and how many SP were earned.
+    public class AnswerOutcome
+    {
+        public bool IsCorrect { get; set; }
+        public int Reward { get; set; }
+    }
 
     public class BattleService
     {
@@ -184,7 +189,7 @@ namespace EduGameMVC.Services
             }
 
             game.QuestionAnswered = true;
-            return new AnswerOutcome(isCorrect, reward);
+            return new AnswerOutcome { IsCorrect = isCorrect, Reward = reward };
         }
 
         private static bool CanPlayerAct(GameState game)

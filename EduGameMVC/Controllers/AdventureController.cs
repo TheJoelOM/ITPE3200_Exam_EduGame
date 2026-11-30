@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using EduGameMVC.Models;
-using EduGameMVC.Repositories;
+using EduGameMVC.DAL;
 using EduGameMVC.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

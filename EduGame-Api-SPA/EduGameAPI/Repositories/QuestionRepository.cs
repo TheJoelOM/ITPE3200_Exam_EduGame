@@ -7,91 +7,131 @@ namespace EduGameAPI.Repositories
     public class QuestionRepository : IQuestionRepository
     {
         private readonly ApplicationDbContext _context;
+        private readonly ILogger<QuestionRepository> _logger;
 
-        public QuestionRepository(ApplicationDbContext context)
+        public QuestionRepository(ApplicationDbContext context, ILogger<QuestionRepository> logger)
         {
             _context = context;
+            _logger = logger;
         }
-        public Task<List<Question>> SearchAsync(string? text, string? subject, string? difficulty)
-{
-    var query = _context.Questions.AsNoTracking();
 
-    if (!string.IsNullOrWhiteSpace(text))
-    {
-        var term = text.Trim().ToLowerInvariant();
-        query = query.Where(q => q.QuestionText.ToLower().Contains(term));
-    }
+        // Search with up to three optional filters: text, subject and difficulty.
+        public async Task<List<Question>> SearchAsync(string? text, string? subject, string? difficulty)
+        {
+            try
+            {
+                var query = _context.Questions.AsNoTracking();
 
-    if (!string.IsNullOrWhiteSpace(subject))
-    {
-        var name = subject.Trim().ToLowerInvariant();
-        query = query.Where(q => q.Subject.ToLower() == name);
-    }
+                if (!string.IsNullOrWhiteSpace(text))
+                {
+                    var term = text.Trim().ToLower();
+                    query = query.Where(q => q.QuestionText.ToLower().Contains(term));
+                }
 
-    if (!string.IsNullOrWhiteSpace(difficulty))
-        query = query.Where(q => q.Difficulty == difficulty);
+                if (!string.IsNullOrWhiteSpace(subject))
+                {
+                    var name = subject.Trim().ToLower();
+                    query = query.Where(q => q.Subject.ToLower() == name);
+                }
 
-    return query.OrderBy(q => q.Id).ToListAsync();
-}
+                if (!string.IsNullOrWhiteSpace(difficulty))
+                    query = query.Where(q => q.Difficulty == difficulty);
 
+                return await query.OrderBy(q => q.Id).ToListAsync();
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "[QuestionRepository] Question search failed");
+                throw;
+            }
+        }
+
+        // Picks a random question the player is allowed to get in this battle.
         public async Task<Question?> GetRandomForBattleAsync(string? ownerId, IReadOnlyCollection<string> subjects)
         {
-            var questions = await _context.Questions.AsNoTracking()
-                .Where(question => question.OwnerId == ownerId)
-                .ToListAsync();
-            var playable = questions.Where(question => IsPlayable(question, ownerId, subjects)).ToList();
+            try
+            {
+                var questions = await _context.Questions
+                    .AsNoTracking()
+                    .Where(q => q.OwnerId == ownerId)
+                    .ToListAsync();
 
-            return playable.Count == 0 ? null : playable[Random.Shared.Next(playable.Count)];
+                var playable = questions.Where(q => IsPlayable(q, ownerId, subjects)).ToList();
+                if (playable.Count == 0)
+                    return null;
+
+                return playable[Random.Shared.Next(playable.Count)];
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "[QuestionRepository] Could not pick a battle question for user {OwnerId}", ownerId);
+                throw;
+            }
         }
 
+        // A standard game (ownerId == null) uses the shared questions.
+        // A custom adventure uses the owner's questions whose subject is in the adventure.
         public static bool IsPlayable(Question question, string? ownerId, IReadOnlyCollection<string> subjects) =>
             question.OwnerId == ownerId &&
             (ownerId is null || subjects.Contains(question.Subject.Trim(), StringComparer.OrdinalIgnoreCase));
 
-        public async Task<List<Question>> GetAllAsync()
-        {
-            return await _context.Questions.ToListAsync();
-        }
-
         public async Task<Question?> GetByIdAsync(int id)
         {
-            return await _context.Questions.FindAsync(id);
+            try
+            {
+                return await _context.Questions.FindAsync(id);
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "[QuestionRepository] Could not load question {QuestionId}", id);
+                throw;
+            }
         }
-
-        public async Task<Question?> GetRandomForAdventureAsync(string subject, string? ownerId, bool shared)
-        {
-            var query = _context.Questions.Where(q => q.Subject == subject);
-            query = shared ? query.Where(q => q.OwnerId == null) : query.Where(q => q.OwnerId == ownerId);
-            var questions = await query.ToListAsync();
-            return questions.Count == 0 ? null : questions[Random.Shared.Next(questions.Count)];
-        }
-
-        public Task<List<string>> GetSubjectsForOwnerAsync(string ownerId) =>
-            _context.Questions.Where(q => q.OwnerId == ownerId).Select(q => q.Subject).Distinct().OrderBy(s => s).ToListAsync();
 
         public async Task AddAsync(Question question)
         {
-            await _context.Questions.AddAsync(question);
-            await _context.SaveChangesAsync();
+            try
+            {
+                _context.Questions.Add(question);
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "[QuestionRepository] Could not add question");
+                throw;
+            }
         }
 
         public async Task UpdateAsync(Question question)
         {
-            _context.Questions.Update(question);
-            await _context.SaveChangesAsync();
+            try
+            {
+                _context.Questions.Update(question);
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "[QuestionRepository] Could not update question {QuestionId}", question.Id);
+                throw;
+            }
         }
 
         public async Task DeleteAsync(int id)
         {
-            var question = await _context.Questions.FindAsync(id);
-
-            if (question == null)
+            try
             {
-                return;
-            }
+                var question = await _context.Questions.FindAsync(id);
+                if (question == null)
+                    return;
 
-            _context.Questions.Remove(question);
-            await _context.SaveChangesAsync();
+                _context.Questions.Remove(question);
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "[QuestionRepository] Could not delete question {QuestionId}", id);
+                throw;
+            }
         }
     }
 }

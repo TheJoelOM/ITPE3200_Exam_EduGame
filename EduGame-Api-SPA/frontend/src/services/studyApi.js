@@ -1,19 +1,20 @@
 import api from "./api";
 
-function auth(token) {
-  return { headers: { Authorization: `Bearer ${token}` } };
+// resource is either "subjects" or "adventures".
+export async function loadStudy(resource) {
+  const response = await api.get(`/${resource}`);
+  return response.data;
 }
 
-export async function loadStudy(resource, token) {
-  return (await api.get(`/${resource}`, auth(token))).data;
-}
-
-export async function saveStudy(resource, draft, token) {
+export async function saveStudy(resource, draft) {
   const { id, ...data } = draft;
-  if (id) await api.put(`/${resource}/${id}`, data, auth(token));
-  else await api.post(`/${resource}`, data, auth(token));
+  if (id) {
+    await api.put(`/${resource}/${id}`, data);
+  } else {
+    await api.post(`/${resource}`, data);
+  }
 }
 
-export async function deleteStudy(resource, id, token) {
-  await api.delete(`/${resource}/${id}`, auth(token));
+export async function deleteStudy(resource, id) {
+  await api.delete(`/${resource}/${id}`);
 }

@@ -2,30 +2,22 @@ import { useEffect, useState } from "react";
 import { loadStudy } from "../services/studyApi";
 import "./MainMenu.css";
 
-export default function MainMenu({ token, starting, onPlay, onCreate, onSignIn }) {
+export default function MainMenu({ signedIn, starting, onPlay, onCreate, onSignIn }) {
   const [showAdventures, setShowAdventures] = useState(false);
   const [adventures, setAdventures] = useState(null);
   const [loadError, setLoadError] = useState("");
 
+  // Load the user's adventures the first time the list is opened.
   useEffect(() => {
-    if (!showAdventures || !token) return;
+    if (!showAdventures || !signedIn) return;
 
-    let active = true;
-    loadStudy("adventures", token)
-      .then(rows => {
-        if (active) setAdventures(rows);
-      })
-      .catch(() => {
-        if (active) setLoadError("Could not load your adventures. Check that you are signed in and the API is running.");
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [showAdventures, token]);
+    loadStudy("adventures")
+      .then(rows => setAdventures(rows))
+      .catch(() => setLoadError("Could not load your adventures. Check that you are signed in and the API is running."));
+  }, [showAdventures, signedIn]);
 
   function openAdventures() {
-    if (token) setShowAdventures(true);
+    if (signedIn) setShowAdventures(true);
     else onSignIn();
   }
 
@@ -51,11 +43,11 @@ export default function MainMenu({ token, starting, onPlay, onCreate, onSignIn }
           <button
             type="button"
             disabled={starting}
-            aria-expanded={token ? showAdventures : undefined}
-            aria-controls={token ? "saved-adventures" : undefined}
+            aria-expanded={signedIn ? showAdventures : undefined}
+            aria-controls={signedIn ? "saved-adventures" : undefined}
             onClick={openAdventures}
           >
-            {token ? "Choose an Adventure" : "Sign in to Play"}
+            {signedIn ? "Choose an Adventure" : "Sign in to Play"}
           </button>
         </section>
 
@@ -68,7 +60,7 @@ export default function MainMenu({ token, starting, onPlay, onCreate, onSignIn }
         </section>
       </div>
 
-      <section id="saved-adventures" hidden={!showAdventures || !token}>
+      <section id="saved-adventures" hidden={!showAdventures || !signedIn}>
         <h2>Choose a saved adventure</h2>
         {loadError && <p role="alert">{loadError}</p>}
         {!loadError && adventures === null && <p role="status">Loading adventures…</p>}

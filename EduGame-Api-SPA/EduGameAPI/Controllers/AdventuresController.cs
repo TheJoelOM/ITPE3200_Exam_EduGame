@@ -1,5 +1,5 @@
-using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using EduGameAPI.Dtos;
 using EduGameAPI.Models;
 using EduGameAPI.Repositories;
 using Microsoft.AspNetCore.Authorization;
@@ -10,67 +10,106 @@ namespace EduGameAPI.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/adventures")]
-public class AdventuresController(StudyRepository study, ILogger<AdventuresController> logger) : ControllerBase
+public class AdventuresController : ControllerBase
 {
-    private string Owner => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+    private readonly IAdventureRepository _adventures;
+    private readonly ISubjectRepository _subjects;
+    private readonly ILogger<AdventuresController> _logger;
+
+    public AdventuresController(IAdventureRepository adventures, ISubjectRepository subjects, ILogger<AdventuresController> logger)
+    {
+        _adventures = adventures;
+        _subjects = subjects;
+        _logger = logger;
+    }
+
+    private string OwnerId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
     [HttpGet]
-    public async Task<List<AdventureDto>> List() =>
-        (await study.ListAdventures(Owner)).Select(ToDto).ToList();
+    public async Task<List<AdventureDto>> List()
+    {
+        var adventures = await _adventures.GetAllForOwnerAsync(OwnerId);
+        return adventures.Select(ToDto).ToList();
+    }
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<AdventureDto>> Get(int id)
     {
-        var row = await study.FindAdventure(id, Owner);
-        if (row is null) return NotFound();
-        return ToDto(row);
+        var adventure = await _adventures.GetByIdAsync(id, OwnerId);
+        if (adventure == null)
+        {
+            _logger.LogWarning("Adventure {AdventureId} was not found for user {UserId}", id, OwnerId);
+            return NotFound();
+        }
+
+        return ToDto(adventure);
     }
 
     [HttpPost]
     public async Task<ActionResult<AdventureDto>> Create(AdventureRequest request)
     {
-        var row = new Adventure { OwnerId = Owner, Name = request.Name.Trim() };
-        if (!await ApplySubjects(row, request.SubjectIds)) return BadRequest(new { message = "Choose subjects from your own list." });
-        await study.Add(row);
-        logger.LogInformation("Created adventure {Id}", row.Id);
-        return CreatedAtAction(nameof(Get), new { id = row.Id }, ToDto(row));
+        var adventure = new Adventure { OwnerId = OwnerId, Name = request.Name.Trim() };
+        if (!await SetSubjects(adventure, request.SubjectIds))
+            return BadRequest(new { message = "Choose subjects from your own list." });
+
+        await _adventures.AddAsync(adventure);
+        _logger.LogInformation("User {UserId} created adventure {AdventureId}", OwnerId, adventure.Id);
+        return CreatedAtAction(nameof(Get), new { id = adventure.Id }, ToDto(adventure));
     }
 
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, AdventureRequest request)
     {
-        var row = await study.FindAdventure(id, Owner);
-        if (row is null) return NotFound();
-        if (!await ApplySubjects(row, request.SubjectIds)) return BadRequest(new { message = "Choose subjects from your own list." });
-        row.Name = request.Name.Trim();
-        await study.Save();
-        logger.LogInformation("Updated adventure {Id}", id);
+        var adventure = await _adventures.GetByIdAsync(id, OwnerId);
+        if (adventure == null)
+        {
+            _logger.LogWarning("Update failed: adventure {AdventureId} was not found for user {UserId}", id, OwnerId);
+            return NotFound();
+        }
+
+        if (!await SetSubjects(adventure, request.SubjectIds))
+            return BadRequest(new { message = "Choose subjects from your own list." });
+
+        adventure.Name = request.Name.Trim();
+        await _adventures.UpdateAsync(adventure);
+        _logger.LogInformation("User {UserId} updated adventure {AdventureId}", OwnerId, id);
         return NoContent();
     }
 
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
-        var row = await study.FindAdventure(id, Owner);
-        if (row is null) return NotFound();
-        await study.Delete(row);
-        logger.LogInformation("Deleted adventure {Id}", id);
+        var adventure = await _adventures.GetByIdAsync(id, OwnerId);
+        if (adventure == null)
+        {
+            _logger.LogWarning("Delete failed: adventure {AdventureId} was not found for user {UserId}", id, OwnerId);
+            return NotFound();
+        }
+
+        await _adventures.DeleteAsync(adventure);
+        _logger.LogInformation("User {UserId} deleted adventure {AdventureId}", OwnerId, id);
         return NoContent();
     }
 
-    private static AdventureDto ToDto(Adventure row) =>
-        new(row.Id, row.Name, row.Subjects.Select(subject => subject.Id).Order().ToArray());
-
-    private async Task<bool> ApplySubjects(Adventure row, int[] ids)
+    private static AdventureDto ToDto(Adventure adventure)
     {
-        var distinctIds = ids.Distinct().ToArray();
-        var subjects = await study.FindSubjects(distinctIds, Owner);
-        if (subjects.Count != distinctIds.Length) return false;
+        var subjectIds = adventure.Subjects.Select(s => s.Id).OrderBy(id => id).ToArray();
+        return new AdventureDto(adventure.Id, adventure.Name, subjectIds);
+    }
 
-        row.Subjects = subjects;
+    // Domain rule: an adventure may only contain subjects the user owns.
+    private async Task<bool> SetSubjects(Adventure adventure, int[] subjectIds)
+    {
+        var distinctIds = subjectIds.Distinct().ToArray();
+        var subjects = await _subjects.GetByIdsAsync(distinctIds, OwnerId);
+
+        if (subjects.Count != distinctIds.Length)
+        {
+            _logger.LogWarning("User {UserId} tried to use subjects they do not own in an adventure", OwnerId);
+            return false;
+        }
+
+        adventure.Subjects = subjects;
         return true;
     }
 }
-
-public record AdventureDto(int Id, string Name, int[] SubjectIds);
-public record AdventureRequest([Required, StringLength(100)] string Name, [Required] int[] SubjectIds);

@@ -4,37 +4,31 @@ export async function register(email, password) {
   await api.post("/auth/register", { email, password });
 }
 
+// Returns the access token from the API.
 export async function login(email, password) {
-  const response = await api.post("/auth/login?useCookies=false", {
-    email,
-    password,
-  });
+  const response = await api.post("/auth/login?useCookies=false", { email, password });
   return response.data.accessToken;
 }
 
-function auth(token) {
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
-
-export async function getQuestions(token, params) {
-  const response = await api.get("/questions", { headers: auth(token), params });
+export async function getQuestions(filters) {
+  const response = await api.get("/questions", { params: filters });
   return response.data;
 }
 
-export async function createQuestion(question, token) {
-  const response = await api.post("/questions", question, { headers: auth(token) });
+export async function getQuestion(id) {
+  const response = await api.get(`/questions/${id}`);
   return response.data;
 }
 
-export async function getQuestion(id, token) {
-  const response = await api.get(`/questions/${id}`, { headers: auth(token) });
+export async function createQuestion(question) {
+  const response = await api.post("/questions", question);
   return response.data;
 }
 
-export async function updateQuestion(id, question, token) {
-  await api.put(`/questions/${id}`, question, { headers: auth(token) });
+export async function updateQuestion(id, question) {
+  await api.put(`/questions/${id}`, question);
 }
 
-export async function deleteQuestion(id, token) {
-  await api.delete(`/questions/${id}`, { headers: auth(token) });
+export async function deleteQuestion(id) {
+  await api.delete(`/questions/${id}`);
 }

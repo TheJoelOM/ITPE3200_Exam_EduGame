@@ -4,9 +4,8 @@ import "./StudyPages.css";
 
 const empty = { name: "", subjectIds: [] };
 
-export default function StudyPage({
-  resource, token, openQuestions, openSubjects, onPlay, starting, onSubjectsChange,
-}) {
+// One page used for both "subjects" and "adventures" (they work the same way).
+export default function StudyPage({ resource, signedIn, openQuestions, openSubjects, onPlay, starting }) {
   const isAdventure = resource === "adventures";
   const editor = useRef(null);
   const [rows, setRows] = useState(null);
@@ -16,40 +15,36 @@ export default function StudyPage({
   const [busy, setBusy] = useState(false);
   const disabled = busy || starting;
 
+  // Load the list. Adventures also need the subjects for the checkboxes.
   useEffect(() => {
-    if (!token) return;
-    let active = true;
+    if (!signedIn) return;
 
-    Promise.all([
-      loadStudy(resource, token),
-      isAdventure ? loadStudy("subjects", token) : Promise.resolve([]),
-    ]).then(([items, availableSubjects]) => {
-      if (active) {
-        setRows(items);
-        setSubjects(availableSubjects);
-      }
-    }).catch(() => {
-      if (active) {
+    async function loadLists() {
+      try {
+        setRows(await loadStudy(resource));
+        if (isAdventure) setSubjects(await loadStudy("subjects"));
+        else setSubjects([]);
+      } catch {
         setRows([]);
         setError("Could not load the list. Check your sign-in and API connection.");
       }
-    });
+    }
 
-    return () => { active = false; };
-  }, [resource, token, isAdventure]);
+    loadLists();
+  }, [resource, signedIn, isAdventure]);
 
   async function save(event) {
     event.preventDefault();
     setBusy(true);
     setError("");
     try {
-      await saveStudy(resource, draft, token);
-      if (!isAdventure) onSubjectsChange();
+      await saveStudy(resource, draft);
       setDraft(empty);
-      setRows(await loadStudy(resource, token));
+      setRows(await loadStudy(resource));
     } catch (err) {
       const data = err.response?.data;
-      setError(Object.values(data?.errors ?? {}).flat()[0] ?? data?.message ?? "Could not complete the save. Check your list before retrying.");
+      const validationMessages = data?.errors ? Object.values(data.errors).flat() : [];
+      setError(validationMessages[0] ?? data?.message ?? "Could not complete the save. Check your list before retrying.");
     } finally {
       setBusy(false);
     }
@@ -60,9 +55,8 @@ export default function StudyPage({
     setBusy(true);
     setError("");
     try {
-      await deleteStudy(resource, id, token);
-      if (!isAdventure) onSubjectsChange();
-      setRows(previous => previous.filter(row => row.id !== id));
+      await deleteStudy(resource, id);
+      setRows(rows.filter(row => row.id !== id));
       if (draft.id === id) setDraft(empty);
     } catch {
       setError("Could not delete the item.");
@@ -83,7 +77,7 @@ export default function StudyPage({
     <main className="study-page">
       <header className="study-header">
         <h1>{title}</h1>
-        {token && isAdventure && (
+        {signedIn && isAdventure && (
           <div className="study-actions">
             <button type="button" disabled={disabled} onClick={openSubjects}>Manage subjects</button>
             <button type="button" disabled={disabled} onClick={openQuestions}>Manage questions</button>
@@ -92,7 +86,7 @@ export default function StudyPage({
       </header>
       {error && <p className="study-notice study-error" role="alert">{error}</p>}
 
-      {token ? (
+      {signedIn ? (
         <div className="study-layout">
           <section className="study-panel" aria-labelledby="study-editor">
             <h2 id="study-editor" ref={editor} tabIndex={-1}>
@@ -144,7 +138,7 @@ export default function StudyPage({
                       <h3>{row.name}</h3>
                       {isAdventure && row.subjectIds.length > 0 && (
                         <div className="study-tags">
-                          {subjects.filter(subject => row.subjectIds.includes(subject.id)).map(subject => (
+                          {(subjects ?? []).filter(subject => row.subjectIds.includes(subject.id)).map(subject => (
                             <span key={subject.id}>{subject.name}</span>
                           ))}
                         </div>

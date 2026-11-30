@@ -7,11 +7,22 @@ import { startBattle } from "./services/battleApi";
 
 function App() {
   const [page, setPage] = useState("menu");
-  const [token, setToken] = useState("");
-  const [subjectVersion, setSubjectVersion] = useState(0);
+  // The token is saved in localStorage so the user stays signed in after a page refresh.
+  const [token, setToken] = useState(localStorage.getItem("token") ?? "");
   const [battle, setBattle] = useState(null);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState("");
+
+  const signedIn = token !== "";
+
+  function saveToken(newToken) {
+    if (newToken) {
+      localStorage.setItem("token", newToken);
+    } else {
+      localStorage.removeItem("token");
+    }
+    setToken(newToken);
+  }
 
   function navigate(destination) {
     setStartError("");
@@ -23,7 +34,7 @@ function App() {
     setStartError("");
 
     try {
-      const initialGame = await startBattle(token, adventure?.id);
+      const initialGame = await startBattle(adventure?.id);
       setBattle({ adventure, initialGame });
       setPage("battle");
     } catch (error) {
@@ -37,22 +48,10 @@ function App() {
     <>
       {page !== "battle" && (
         <nav className="game-nav" aria-label="Game pages">
-          {[
-            ["menu", "Main Menu"],
-            ["questions", "Questions"],
-            ["subjects", "Subjects"],
-            ["adventures", "Adventures"],
-          ].map(([destination, label]) => (
-            <button
-              key={destination}
-              type="button"
-              disabled={starting}
-              aria-current={page === destination ? "page" : undefined}
-              onClick={() => navigate(destination)}
-            >
-              {label}
-            </button>
-          ))}
+          <button type="button" disabled={starting} aria-current={page === "menu" ? "page" : undefined} onClick={() => navigate("menu")}>Main Menu</button>
+          <button type="button" disabled={starting} aria-current={page === "questions" ? "page" : undefined} onClick={() => navigate("questions")}>Questions</button>
+          <button type="button" disabled={starting} aria-current={page === "subjects" ? "page" : undefined} onClick={() => navigate("subjects")}>Subjects</button>
+          <button type="button" disabled={starting} aria-current={page === "adventures" ? "page" : undefined} onClick={() => navigate("adventures")}>Adventures</button>
         </nav>
       )}
 
@@ -60,7 +59,7 @@ function App() {
 
       {page === "menu" && (
         <MainMenu
-          token={token}
+          signedIn={signedIn}
           starting={starting}
           onPlay={play}
           onCreate={() => navigate("adventures")}
@@ -70,30 +69,28 @@ function App() {
 
       {page === "battle" && battle && (
         <BattlePage
-          token={token}
           adventure={battle.adventure}
           initialGame={battle.initialGame}
           onBack={() => navigate("menu")}
         />
       )}
 
-      <div hidden={page !== "questions"}>
+      {page === "questions" && (
         <QuestionsPage
-          token={token}
-          setToken={setToken}
-          subjectVersion={subjectVersion}
+          signedIn={signedIn}
+          onSignIn={saveToken}
+          onSignOut={() => saveToken("")}
           openSubjects={() => navigate("subjects")}
         />
-      </div>
+      )}
 
       {(page === "subjects" || page === "adventures") && (
         <StudyPage
           key={page}
           resource={page}
-          token={token}
+          signedIn={signedIn}
           openQuestions={() => navigate("questions")}
           openSubjects={() => navigate("subjects")}
-          onSubjectsChange={() => setSubjectVersion(version => version + 1)}
           onPlay={play}
           starting={starting}
         />

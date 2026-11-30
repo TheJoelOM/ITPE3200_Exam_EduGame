@@ -1,5 +1,4 @@
-using EduGameMVC.Data;
-using EduGameMVC.Repositories;
+using EduGameMVC.DAL;
 using EduGameMVC.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;

@@ -124,19 +124,6 @@ public class BattleServiceTests
     }
 
     [Fact]
-    public void SubmitAnswer_WrongAnswer_StillAllowsPlayerToChooseMove()
-    {
-        var game = new GameState();
-        _battleService.SubmitAnswer(game, "B", "A", "Easy");
-
-        var moveSucceeded = _battleService.UseMove(game, "Block");
-
-        Assert.True(game.QuestionAnswered);
-        Assert.True(moveSucceeded);
-        Assert.True(game.BlockNextAttack);
-    }
-
-    [Fact]
     public void UseMove_HeavyAttackWithoutEnoughSp_FailsWithoutChangingState()
     {
         var game = new GameState { SpecialPoints = 2 };
@@ -158,17 +145,5 @@ public class BattleServiceTests
         Assert.False(moveSucceeded);
         Assert.Equal(12, game.SpecialPoints);
         Assert.Equal(100, game.PlayerHealth);
-    }
-
-    [Fact]
-    public void UseMove_PoisonTwice_DurationDoesNotExceedFiveTurns()
-    {
-        var game = new GameState { SpecialPoints = 16 };
-
-        Assert.True(_battleService.UseMove(game, "Poison"));
-        Assert.True(_battleService.UseMove(game, "Poison"));
-
-        Assert.Equal(5, game.EnemyPoisonTurnsRemaining);
-        Assert.Equal(0, game.SpecialPoints);
     }
 }

@@ -1,5 +1,5 @@
-using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using EduGameAPI.Dtos;
 using EduGameAPI.Models;
 using EduGameAPI.Repositories;
 using Microsoft.AspNetCore.Authorization;
@@ -9,17 +9,24 @@ namespace EduGameAPI.Controllers;
 
 [ApiController]
 [Route("api/questions")]
-public class QuestionsController(
-    IQuestionRepository questions,
-    ILogger<QuestionsController> logger) : ControllerBase
+public class QuestionsController : ControllerBase
 {
+    private readonly IQuestionRepository _questions;
+    private readonly ILogger<QuestionsController> _logger;
+
+    public QuestionsController(IQuestionRepository questions, ILogger<QuestionsController> logger)
+    {
+        _questions = questions;
+        _logger = logger;
+    }
+
     private string? OwnerId => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
     [HttpGet]
     public async Task<ActionResult<List<QuestionListItemDto>>> GetAll(
         string? text, string? subject, string? difficulty)
     {
-        var rows = await questions.SearchAsync(text, subject, difficulty);
+        var rows = await _questions.SearchAsync(text, subject, difficulty);
         return Ok(rows.Select(ToListItem).ToList());
     }
 
@@ -28,7 +35,11 @@ public class QuestionsController(
     public async Task<ActionResult<CreateQuestionRequest>> Get(int id)
     {
         var question = await FindOwnedQuestion(id);
-        if (question is null) return NotFound();
+        if (question is null)
+        {
+            _logger.LogWarning("Question {QuestionId} was not found or is not owned by the user", id);
+            return NotFound();
+        }
 
         return new CreateQuestionRequest(
             question.QuestionText, question.OptionA, question.OptionB,
@@ -44,8 +55,8 @@ public class QuestionsController(
 
         var question = new Question { OwnerId = ownerId };
         Apply(question, request);
-        await questions.AddAsync(question);
-        logger.LogInformation("Created question {QuestionId}", question.Id);
+        await _questions.AddAsync(question);
+        _logger.LogInformation("Created question {QuestionId}", question.Id);
 
         return CreatedAtAction(nameof(Get), new { id = question.Id }, ToListItem(question));
     }
@@ -55,11 +66,15 @@ public class QuestionsController(
     public async Task<IActionResult> Update(int id, CreateQuestionRequest request)
     {
         var question = await FindOwnedQuestion(id);
-        if (question is null) return NotFound();
+        if (question is null)
+        {
+            _logger.LogWarning("Update failed: question {QuestionId} was not found or is not owned by the user", id);
+            return NotFound();
+        }
 
         Apply(question, request);
-        await questions.UpdateAsync(question);
-        logger.LogInformation("Updated question {QuestionId}", id);
+        await _questions.UpdateAsync(question);
+        _logger.LogInformation("Updated question {QuestionId}", id);
         return NoContent();
     }
 
@@ -67,16 +82,20 @@ public class QuestionsController(
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
-        if (await FindOwnedQuestion(id) is null) return NotFound();
+        if (await FindOwnedQuestion(id) is null)
+        {
+            _logger.LogWarning("Delete failed: question {QuestionId} was not found or is not owned by the user", id);
+            return NotFound();
+        }
 
-        await questions.DeleteAsync(id);
-        logger.LogInformation("Deleted question {QuestionId}", id);
+        await _questions.DeleteAsync(id);
+        _logger.LogInformation("Deleted question {QuestionId}", id);
         return NoContent();
     }
 
     private async Task<Question?> FindOwnedQuestion(int id)
     {
-        var question = await questions.GetByIdAsync(id);
+        var question = await _questions.GetByIdAsync(id);
         return OwnerId is not null && question?.OwnerId == OwnerId ? question : null;
     }
 
@@ -96,16 +115,3 @@ public class QuestionsController(
         question.Difficulty = request.Difficulty;
     }
 }
-
-public record QuestionListItemDto(
-    int Id, string QuestionText, string Subject, string Difficulty, bool CanEdit);
-
-public record CreateQuestionRequest(
-    [Required, StringLength(250)] string QuestionText,
-    [Required] string OptionA,
-    [Required] string OptionB,
-    [Required] string OptionC,
-    [Required] string OptionD,
-    [Required, RegularExpression("^[ABCD]$")] string CorrectOption,
-    [Required] string Subject,
-    [Required, RegularExpression("^(Easy|Medium|Hard)$")] string Difficulty);
