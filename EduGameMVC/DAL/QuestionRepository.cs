@@ -62,23 +62,27 @@ public class QuestionRepository : IQuestionRepository
     }
 
     // Picks a random question from the subjects that belong to the adventure.
-    public async Task<Question?> GetRandomForAdventureAsync(int adventureId, string? ownerId, bool isAdmin)
+    public async Task<Question?> GetRandomForAdventureAsync(int adventureId, string? ownerId)
     {
         try
         {
-            var questions = await _context.Questions
+            var query = _context.Questions
                 .Include(q => q.Subject)
                 .Where(q => q.Subject.AdventureSubjects.Any(link =>
                     link.AdventureId == adventureId &&
                     ((link.Adventure.IsShared && q.Subject.IsShared) ||
                      (!link.Adventure.IsShared && link.Adventure.OwnerId == ownerId &&
-                      !q.Subject.IsShared && q.Subject.OwnerId == ownerId))))
-                .ToListAsync();
+                      !q.Subject.IsShared && q.Subject.OwnerId == ownerId))));
 
-            if (questions.Count == 0)
+            // Count the matching questions in the database, then fetch only one random question.
+            var count = await query.CountAsync();
+            if (count == 0)
                 return null;
 
-            return questions[Random.Shared.Next(questions.Count)];
+            return await query
+                .OrderBy(q => q.Id)
+                .Skip(Random.Shared.Next(count))
+                .FirstOrDefaultAsync();
         }
         catch (Exception e)
         {

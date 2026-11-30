@@ -16,7 +16,7 @@ public class AdventureRepository : IAdventureRepository
         _logger = logger;
     }
 
-    public async Task<List<Adventure>> GetAccessibleAsync(string ownerId, bool isAdmin)
+    public async Task<List<Adventure>> GetAccessibleAsync(string ownerId)
     {
         try
         {
@@ -33,23 +33,8 @@ public class AdventureRepository : IAdventureRepository
         }
     }
 
-    public async Task<Adventure?> GetByIdAsync(int id)
-    {
-        try
-        {
-            return await _context.Adventures
-                .Include(a => a.AdventureSubjects).ThenInclude(link => link.Subject)
-                .FirstOrDefaultAsync(a => a.Id == id);
-        }
-        catch (Exception e)
-        {
-            _logger.LogError(e, "[AdventureRepository] Could not load adventure {AdventureId}", id);
-            throw;
-        }
-    }
-
     // Returns the adventure only if it is shared or owned by the user.
-    public async Task<Adventure?> GetAccessibleByIdAsync(int id, string ownerId, bool isAdmin)
+    public async Task<Adventure?> GetAccessibleByIdAsync(int id, string ownerId)
     {
         try
         {

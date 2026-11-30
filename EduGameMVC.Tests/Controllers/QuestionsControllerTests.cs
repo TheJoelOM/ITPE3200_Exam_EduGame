@@ -71,7 +71,7 @@ public class QuestionsControllerTests
         // Arrange
         var subject = new Subject { Id = 1, Name = "Web", OwnerId = UserId, IsShared = false };
         _subjectRepository.GetByIdAsync(1).Returns(subject);
-        _subjectRepository.GetAccessibleAsync(UserId, false).Returns(new List<Subject> { subject });
+        _subjectRepository.GetAccessibleAsync(UserId).Returns(new List<Subject> { subject });
 
         var model = new QuestionViewModel { SubjectId = 1 };
         _controller.ModelState.AddModelError(nameof(QuestionViewModel.QuestionText), "The question text is required.");

@@ -55,7 +55,7 @@ namespace EduGameMVC.Controllers
             if (game.CurrentQuestionId == null && !game.GameOver && !game.EnemyTurnPending)
             {
                 var question = await _questionRepository.GetRandomForAdventureAsync(game.AdventureId,
-                    User.FindFirstValue(ClaimTypes.NameIdentifier), User.IsInRole("Admin"));
+                    User.FindFirstValue(ClaimTypes.NameIdentifier));
                 game.CurrentQuestionId = question?.Id;
                 game.QuestionAnswered = question == null;
                 SaveGame(game);
@@ -65,7 +65,7 @@ namespace EduGameMVC.Controllers
                 ? await _questionRepository.GetByIdAsync(questionId)
                 : null;
             var adventure = await _adventureRepository.GetAccessibleByIdAsync(game.AdventureId,
-                User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty, User.IsInRole("Admin"));
+                User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty);
             if (adventure == null)
             {
                 _logger.LogWarning("User {UserId} tried to open inaccessible adventure {AdventureId}.",
@@ -80,7 +80,8 @@ namespace EduGameMVC.Controllers
                 return RedirectToAction(nameof(Index));
             }
             var playerKey = GetRecordPlayerKey();
-            var bestLevel = await _bestRecordRepository.RecordIfHigherAsync(game.AdventureId, playerKey, game.Level);
+            // Only read the record here. It is saved when the player levels up or is defeated.
+            var bestLevel = await _bestRecordRepository.GetHighestLevelAsync(game.AdventureId, playerKey);
             var monster = _battleService.GetMonsterForLevel(game.Level);
             return View(new BattleViewModel
             {
@@ -97,7 +98,7 @@ namespace EduGameMVC.Controllers
         public async Task<IActionResult> Start(int id)
         {
             var ownerId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-            var adventure = await _adventureRepository.GetAccessibleByIdAsync(id, ownerId, User.IsInRole("Admin"));
+            var adventure = await _adventureRepository.GetAccessibleByIdAsync(id, ownerId);
             if (adventure == null || adventure.AdventureSubjects.Count == 0) return NotFound();
             var game = _battleService.StartBattle();
             game.AdventureId = adventure.Id;
@@ -128,7 +129,7 @@ namespace EduGameMVC.Controllers
 
             var question = await _questionRepository.GetByIdAsync(game.CurrentQuestionId.Value);
             var adventure = await _adventureRepository.GetAccessibleByIdAsync(game.AdventureId,
-                User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty, User.IsInRole("Admin"));
+                User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty);
             if (question == null || adventure == null || !adventure.AdventureSubjects.Any(link => link.SubjectId == question.SubjectId))
                 return RedirectToAction(nameof(Index));
 

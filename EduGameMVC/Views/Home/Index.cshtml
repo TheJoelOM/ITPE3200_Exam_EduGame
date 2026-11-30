@@ -5,7 +5,7 @@
 }
 
 <main class="adventure-home">
-    <p class="eyebrow">EDUGAME · LEARN BY PLAYING</p>
+    <p class="eyebrow">EDUGAME LEARN BY PLAYING</p>
     <h1>Choose your adventure</h1>
     <p class="home-intro">Answer questions, earn special points, and use them to win the battle.</p>
     <div class="adventure-options">
@@ -13,13 +13,13 @@
             <span class="adventure-tag">YOUR QUESTIONS</span>
             <h2>Customizable – Adventure</h2>
             <p>Sign in, create questions and subjects, then combine subjects into a private adventure.</p>
-            <span class="adventure-cta">@(SignInManager.IsSignedIn(User) ? "Manage your adventures →" : "Sign in to begin →")</span>
+            <span class="adventure-cta">@(SignInManager.IsSignedIn(User) ? "Manage your adventures" : "Sign in to begin →")</span>
         </a>
         <a class="adventure-card datasikkerhet" asp-controller="Adventure" asp-action="Datasikkerhet">
             <span class="adventure-tag">STANDARD ADVENTURE</span>
             <h2>Datasikkerhet – Adventure</h2>
             <p>Play the public adventure built from the shared Datasikkerhet subject.</p>
-            <span class="adventure-cta">Start adventure →</span>
+            <span class="adventure-cta">Start adventure</span>
         </a>
     </div>
 </main>

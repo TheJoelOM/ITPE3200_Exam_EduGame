@@ -4,8 +4,7 @@ namespace EduGameMVC.DAL;
 
 public interface ISubjectRepository
 {
-    Task<List<Subject>> GetAccessibleAsync(string ownerId, bool isAdmin);
-    Task<List<Subject>> GetOwnedAsync(string ownerId);
+    Task<List<Subject>> GetAccessibleAsync(string ownerId);
     Task<Subject?> GetByIdAsync(int id);
     Task<bool> AddAsync(Subject subject);
     Task<bool> UpdateAsync(Subject subject);

@@ -26,7 +26,7 @@ public class QuestionsController : Controller
     {
         var ownerId = CurrentUserId;
         var rows = await _questions.SearchAsync(ownerId, User.IsInRole("Admin"), searchText, subjectId, difficulty);
-        var subjects = (await _subjects.GetAccessibleAsync(ownerId, User.IsInRole("Admin")))
+        var subjects = (await _subjects.GetAccessibleAsync(ownerId))
             .Where(subject => User.IsInRole("Admin") || !subject.IsShared);
         return View(new QuestionListViewModel
         {
@@ -41,7 +41,7 @@ public class QuestionsController : Controller
     public async Task<IActionResult> Details(int id)
     {
         var question = await _questions.GetByIdAsync(id);
-        if (question == null || !CanAccess(question.Subject)) return NotFound();
+        if (question == null || !CanManage(question.Subject)) return NotFound();
         return View(ToViewModel(question));
     }
 
@@ -56,7 +56,7 @@ public class QuestionsController : Controller
     public async Task<IActionResult> Create(QuestionViewModel model)
     {
         var subject = await _subjects.GetByIdAsync(model.SubjectId);
-        if (subject == null || !CanCreateIn(subject)) ModelState.AddModelError(nameof(model.SubjectId), "Choose a subject you can add questions to.");
+        if (subject == null || !CanManage(subject)) ModelState.AddModelError(nameof(model.SubjectId), "Choose a subject you can add questions to.");
         if (!ModelState.IsValid)
         {
             await PopulateSubjects(model);
@@ -91,7 +91,7 @@ public class QuestionsController : Controller
         var current = await _questions.GetByIdAsync(id);
         if (current == null || !CanManage(current.Subject)) return NotFound();
         var subject = await _subjects.GetByIdAsync(model.SubjectId);
-        if (subject == null || !CanCreateIn(subject)) ModelState.AddModelError(nameof(model.SubjectId), "Choose a subject you can manage.");
+        if (subject == null || !CanManage(subject)) ModelState.AddModelError(nameof(model.SubjectId), "Choose a subject you can manage.");
         if (!ModelState.IsValid)
         {
             await PopulateSubjects(model);
@@ -134,15 +134,15 @@ public class QuestionsController : Controller
     }
 
     private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-    private bool CanAccess(Subject subject) => subject.IsShared
+
+    // Shared subjects can only be used by the admin. Private subjects only by their owner.
+    private bool CanManage(Subject subject) => subject.IsShared
         ? User.IsInRole("Admin")
         : subject.OwnerId == CurrentUserId;
-    private bool CanManage(Subject subject) => subject.IsShared ? User.IsInRole("Admin") : subject.OwnerId == CurrentUserId;
-    private bool CanCreateIn(Subject subject) => subject.IsShared ? User.IsInRole("Admin") : subject.OwnerId == CurrentUserId;
 
     private async Task PopulateSubjects(QuestionViewModel model)
     {
-        var subjects = (await _subjects.GetAccessibleAsync(CurrentUserId, User.IsInRole("Admin")))
+        var subjects = (await _subjects.GetAccessibleAsync(CurrentUserId))
             .Where(subject => User.IsInRole("Admin") || !subject.IsShared);
         model.SubjectOptions = SubjectOptions(subjects, model.SubjectId);
     }

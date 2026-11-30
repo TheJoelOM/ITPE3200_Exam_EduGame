@@ -24,11 +24,11 @@ public class AdventureController : Controller
 
     public async Task<IActionResult> Index()
     {
-        var rows = await _adventures.GetAccessibleAsync(UserId, User.IsInRole("Admin"));
+        var rows = await _adventures.GetAccessibleAsync(UserId);
         return View(rows.Select(ToListItem));
     }
 
-    public async Task<IActionResult> Custom() => View("Index", (await _adventures.GetAccessibleAsync(UserId, User.IsInRole("Admin"))).Where(a => !a.IsShared).Select(ToListItem));
+    public async Task<IActionResult> Custom() => View("Index", (await _adventures.GetAccessibleAsync(UserId)).Where(a => !a.IsShared).Select(ToListItem));
 
     [AllowAnonymous]
     public async Task<IActionResult> Datasikkerhet()
@@ -78,7 +78,7 @@ public class AdventureController : Controller
 
     public async Task<IActionResult> Edit(int id)
     {
-        var adventure = await _adventures.GetAccessibleByIdAsync(id, UserId, User.IsInRole("Admin"));
+        var adventure = await _adventures.GetAccessibleByIdAsync(id, UserId);
         if (adventure == null || !CanManage(adventure)) return NotFound();
         var model = new AdventureViewModel { Id = id, Name = adventure.Name, SelectedSubjectIds = adventure.AdventureSubjects.Select(x => x.SubjectId).ToList() };
         await PopulateSubjects(model);
@@ -89,7 +89,7 @@ public class AdventureController : Controller
     public async Task<IActionResult> Edit(int id, AdventureViewModel model)
     {
         if (id != model.Id) return BadRequest();
-        var adventure = await _adventures.GetAccessibleByIdAsync(id, UserId, User.IsInRole("Admin"));
+        var adventure = await _adventures.GetAccessibleByIdAsync(id, UserId);
         if (adventure == null || !CanManage(adventure)) return NotFound();
         var accessible = await GetSubjectsAvailableForAdventureAsync();
         ValidateSubjectSelection(model, accessible);
@@ -120,7 +120,7 @@ public class AdventureController : Controller
 
     public async Task<IActionResult> Delete(int id)
     {
-        var adventure = await _adventures.GetAccessibleByIdAsync(id, UserId, User.IsInRole("Admin"));
+        var adventure = await _adventures.GetAccessibleByIdAsync(id, UserId);
         if (adventure == null || !CanManage(adventure)) return NotFound();
         return View(ToListItem(adventure));
     }
@@ -128,7 +128,7 @@ public class AdventureController : Controller
     [HttpPost, ActionName("Delete"), ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        var adventure = await _adventures.GetAccessibleByIdAsync(id, UserId, User.IsInRole("Admin"));
+        var adventure = await _adventures.GetAccessibleByIdAsync(id, UserId);
         if (adventure == null || !CanManage(adventure)) return NotFound();
 
         try
@@ -170,7 +170,7 @@ public class AdventureController : Controller
 
     private async Task<List<Subject>> GetSubjectsAvailableForAdventureAsync()
     {
-        var subjects = await _subjects.GetAccessibleAsync(UserId, User.IsInRole("Admin"));
+        var subjects = await _subjects.GetAccessibleAsync(UserId);
         // Datasikkerhet is played through its standard adventure. Keep its shared
         // question bank out of regular users' customizable adventures.
         return subjects.Where(subject => User.IsInRole("Admin") || !subject.IsShared).ToList();

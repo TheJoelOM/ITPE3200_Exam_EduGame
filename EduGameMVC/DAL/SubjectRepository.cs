@@ -15,7 +15,7 @@ public class SubjectRepository : ISubjectRepository
     }
 
     // Shared subjects plus the subjects the user owns.
-    public async Task<List<Subject>> GetAccessibleAsync(string ownerId, bool isAdmin)
+    public async Task<List<Subject>> GetAccessibleAsync(string ownerId)
     {
         try
         {
@@ -28,22 +28,6 @@ public class SubjectRepository : ISubjectRepository
         catch (Exception e)
         {
             _logger.LogError(e, "[SubjectRepository] Could not load subjects for user {OwnerId}", ownerId);
-            throw;
-        }
-    }
-
-    public async Task<List<Subject>> GetOwnedAsync(string ownerId)
-    {
-        try
-        {
-            return await _context.Subjects
-                .Where(s => !s.IsShared && s.OwnerId == ownerId)
-                .OrderBy(s => s.Name)
-                .ToListAsync();
-        }
-        catch (Exception e)
-        {
-            _logger.LogError(e, "[SubjectRepository] Could not load owned subjects for user {OwnerId}", ownerId);
             throw;
         }
     }
